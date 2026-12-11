@@ -1,0 +1,7 @@
+# kind (Tilt). Tilt builds the image and replaces this reference with its own tag.
+image:
+  repository: shiftify/web
+  tag: dev
+config:
+  authority: /auth/realms/shiftify-dev
+  mock: true # until bff is deployed; set to false once /graphql has a backend

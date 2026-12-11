@@ -1,0 +1,6 @@
+{
+	"authority": "http://localhost/auth/realms/shiftify-dev",
+	"clientId": "web",
+	"graphqlUrl": "/graphql",
+	"mock": true
+}

@@ -1,0 +1,5 @@
+# AKS (Argo CD). The image tag/digest is managed by Argo CD Image Updater.
+replicas: 2
+config:
+  authority: /auth/realms/shiftify-prod
+  mock: false

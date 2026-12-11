@@ -1,0 +1,9 @@
+.git
+node_modules
+build
+.svelte-kit
+chart
+Tiltfile
+*.md
+.env
+.env.*

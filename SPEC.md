@@ -4,7 +4,7 @@
 
 - **Tier:** Shiftify-specific (general SPEC §10)
 - **Responsibility:** the Shiftify web app. A SvelteKit single-page app that signs users in with Keycloak and talks only to `bff` (GraphQL).
-- **Status:** walking skeleton (build plan Phase 1): login, home, employee list and create. Until `bff` is deployed, GraphQL is answered in the browser by a mock of bff's contract.
+- **Status:** walking skeleton (build plan Phase 1): login, home, employee list and create. GraphQL is answered in the browser by a mock of bff's contract until staff serves the employee reads that bff's `employees` needs; then `mock` goes off.
 
 ## Resolved open decisions
 
@@ -67,12 +67,12 @@ The gateway route for `/` is public: the app has to load before anyone has a tok
 
 No secrets (public OIDC client). `/config.json` keys, set through Helm `config.*`:
 
-| Key          | Purpose                                                 | Default                     | dev (`values-dev.yaml`)        | prod (`values-prod.yaml`)    |
-| ------------ | ------------------------------------------------------- | --------------------------- | ------------------------------ | ---------------------------- |
-| `authority`  | OIDC issuer; a path is resolved against the page origin | `/auth/realms/shiftify-dev` | `/auth/realms/shiftify-dev`    | `/auth/realms/shiftify-prod` |
-| `clientId`   | Keycloak client                                         | `web`                       | `web`                          | `web`                        |
-| `graphqlUrl` | bff endpoint                                            | `/graphql`                  | `/graphql`                     | `/graphql`                   |
-| `mock`       | answer GraphQL in the browser from the mock bff         | `false`                     | `true` (until bff is deployed) | `false`                      |
+| Key          | Purpose                                                 | Default                     | dev (`values-dev.yaml`)                    | prod (`values-prod.yaml`)    |
+| ------------ | ------------------------------------------------------- | --------------------------- | ------------------------------------------ | ---------------------------- |
+| `authority`  | OIDC issuer; a path is resolved against the page origin | `/auth/realms/shiftify-dev` | `/auth/realms/shiftify-dev`                | `/auth/realms/shiftify-prod` |
+| `clientId`   | Keycloak client                                         | `web`                       | `web`                                      | `web`                        |
+| `graphqlUrl` | bff endpoint                                            | `/graphql`                  | `/graphql`                                 | `/graphql`                   |
+| `mock`       | answer GraphQL in the browser from the mock bff         | `false`                     | `true` (until staff serves employee reads) | `false`                      |
 
 Other Helm values: `image.*`, `replicas` (dev 1, prod 2), `resources`, `route.*`.
 

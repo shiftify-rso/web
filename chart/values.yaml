@@ -1,0 +1,26 @@
+# Defaults; values-dev.yaml (kind, applied by Tilt) and values-prod.yaml (AKS, applied by Argo CD) override them.
+image:
+  repository: ghcr.io/shiftify-rso/web
+  tag: '' # defaults to the chart's appVersion; prod deploys by digest via Argo CD Image Updater
+  digest: ''
+  pullPolicy: IfNotPresent
+
+replicas: 1
+
+# Served as /config.json from a ConfigMap; edits reach running pods without a restart (SPEC §12).
+config:
+  authority: /auth/realms/shiftify-dev # a path is resolved against the page origin
+  clientId: web
+  graphqlUrl: /graphql
+  mock: false # true: GraphQL answered in the browser by the mock bff
+
+route:
+  enabled: true
+  gateway:
+    name: shiftify
+    namespace: platform
+  path: / # lowest priority: longer prefixes (/auth, /graphql, /api) win
+
+resources:
+  requests: { cpu: 10m, memory: 16Mi }
+  limits: { memory: 64Mi }

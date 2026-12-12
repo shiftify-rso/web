@@ -1,0 +1,21 @@
+{{- if .Values.route.enabled }}
+# Public route: the static app must load before anyone has a token. API routes (/graphql, /api)
+# carry JWT SecurityPolicies; this one deliberately does not.
+apiVersion: gateway.networking.k8s.io/v1
+kind: HTTPRoute
+metadata:
+  name: web
+  namespace: {{ .Release.Namespace }}
+  labels:
+    {{- include "web.labels" . | nindent 4 }}
+spec:
+  parentRefs:
+    - name: {{ .Values.route.gateway.name }}
+      namespace: {{ .Values.route.gateway.namespace }}
+  rules:
+    - matches:
+        - path: {type: PathPrefix, value: {{ .Values.route.path }}}
+      backendRefs:
+        - name: web
+          port: 80
+{{- end }}

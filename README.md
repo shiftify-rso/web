@@ -94,7 +94,7 @@ Tiltfile               loaded by infra's Tiltfile (SERVICES=web)
 
 ## CI
 
-[`.github/workflows/ci.yml`](.github/workflows/ci.yml): every PR runs `npm ci`, then lint, type check (`svelte-check`), unit tests and the build. On `main` and `vX.Y.Z` tags it then builds the image, stops if Trivy finds a critical vulnerability with a fix available, pushes `ghcr.io/shiftify-rso/web:<commit sha>` (plus the version on tags), and attaches an SPDX SBOM (Syft); image and SBOM are signed with cosign (keyless, GitHub OIDC). Dependabot opens weekly grouped update PRs. Nothing deploys from CI: Argo CD will pull new `main` images (AGENTS.md → CI).
+[`.github/workflows/ci.yml`](.github/workflows/ci.yml): every PR runs `npm ci`, then lint, type check (`svelte-check`), unit tests and the build. On `main` and `vX.Y.Z` tags it then builds the image, stops if Trivy finds a critical vulnerability with a fix available (temporary, expiring exceptions: [`.trivyignore.yaml`](.trivyignore.yaml)), pushes `ghcr.io/shiftify-rso/web:<commit sha>` (plus the version on tags), and attaches an SPDX SBOM (Syft); image and SBOM are signed with cosign (keyless, GitHub OIDC). Dependabot opens weekly grouped update PRs. Nothing deploys from CI: Argo CD will pull new `main` images (AGENTS.md → CI).
 
 ## License
 

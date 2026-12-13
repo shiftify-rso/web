@@ -1,5 +1,5 @@
 # Shiftify web: SvelteKit static build served by unprivileged nginx (non-root, port 8080).
-FROM node:24-alpine AS build
+FROM node:26-alpine AS build
 WORKDIR /app
 COPY package.json package-lock.json .npmrc ./
 RUN npm ci

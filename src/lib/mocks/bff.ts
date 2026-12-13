@@ -10,16 +10,21 @@ import { GraphQLError, buildSchema, graphql, type ExecutionResult } from 'graphq
 import schemaSource from '#lib/graphql/schema.graphql?raw';
 import { readAccessClaims, type Role } from '#lib/auth/claims.js';
 import type {
+	AvailabilitySlotInput,
 	CreateEmployeeInput,
 	EmployeeFieldsFragment,
 	Role as GqlRole,
-	Seniority
+	Seniority,
+	WeekFieldsFragment
 } from '#lib/graphql/generated/graphql.js';
+import { DAYS, toMinutes } from '#lib/availability/week.js';
 
 type StoredEmployee = EmployeeFieldsFragment;
 interface MockState {
 	employees: StoredEmployee[];
 	idempotency: Record<string, string>;
+	/** Weekly availability by employee id (the token's employee_id). */
+	availability?: Record<string, WeekFieldsFragment>;
 }
 
 const STORAGE_KEY = 'shiftify.mock-bff.v1';
@@ -60,14 +65,81 @@ export function seedEmployees(): StoredEmployee[] {
 const EMAIL = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 const collator = new Intl.Collator('sl', { sensitivity: 'base' });
 
-function fail(message: string, classification: string, extra: Record<string, string> = {}): never {
+interface Context {
+	roles: Role[];
+	employeeId?: string;
+}
+
+function fail(
+	message: string,
+	classification: string,
+	extra: Record<string, string | number> = {}
+): never {
 	throw new GraphQLError(message, { extensions: { classification, ...extra } });
+}
+
+const TIME = /^(([01]\d|2[0-3]):[0-5]\d|24:00)$/;
+
+/** The rules availability applies: valid times, no overlaps within a day; sorted, touching same kinds merged. */
+function normalizeWeek(slots: readonly AvailabilitySlotInput[]): AvailabilitySlotInput[] {
+	slots.forEach((slot, i) => {
+		for (const field of ['start', 'end'] as const) {
+			if (!TIME.test(slot[field]) || (field === 'start' && slot.start === '24:00')) {
+				fail('Times must be HH:MM between 00:00 and 24:00.', 'BAD_REQUEST', {
+					field: `slots[${i}].${field}`,
+					code: 'INVALID_TIME'
+				});
+			}
+		}
+		if (toMinutes(slot.end) <= toMinutes(slot.start)) {
+			fail('end must be after start.', 'BAD_REQUEST', {
+				field: `slots[${i}].end`,
+				code: 'EMPTY_RANGE'
+			});
+		}
+	});
+	const order = slots
+		.map((slot, index) => ({ slot, index }))
+		.sort(
+			(a, b) =>
+				DAYS.indexOf(a.slot.day) - DAYS.indexOf(b.slot.day) ||
+				toMinutes(a.slot.start) - toMinutes(b.slot.start)
+		);
+	const merged: AvailabilitySlotInput[] = [];
+	for (const { slot, index } of order) {
+		const last = merged.at(-1);
+		if (last && last.day === slot.day && toMinutes(slot.start) < toMinutes(last.end)) {
+			fail('This slot overlaps another slot on the same day.', 'BAD_REQUEST', {
+				field: `slots[${index}]`,
+				code: 'OVERLAPPING_SLOTS'
+			});
+		}
+		if (last && last.day === slot.day && last.end === slot.start && last.kind === slot.kind) {
+			last.end = slot.end;
+		} else {
+			merged.push({ ...slot });
+		}
+	}
+	return merged;
 }
 
 function requireRole(roles: Role[], allowed: Role[]) {
 	if (!allowed.some((r) => roles.includes(r))) {
 		fail(`Requires role ${allowed.join(' or ')}.`, 'FORBIDDEN');
 	}
+}
+
+function requireEmployee(ctx: Context): string {
+	if (!ctx.employeeId) {
+		fail(
+			'Only employees have availability; the access token carries no employee_id.',
+			'FORBIDDEN',
+			{
+				code: 'EMPLOYEE_REQUIRED'
+			}
+		);
+	}
+	return ctx.employeeId;
 }
 
 const encodeCursor = (index: number) => btoa(`employee:${index}`);
@@ -111,9 +183,11 @@ export function createMockBff(
 		}
 	}
 	const sorted = () => [...state.employees].sort((a, b) => collator.compare(a.name, b.name));
+	const weekOf = (employeeId: string): WeekFieldsFragment =>
+		state.availability?.[employeeId] ?? { employeeId, version: 0, updatedAt: null, slots: [] };
 
 	const rootValue = {
-		employees(args: { first?: number | null; after?: string | null }, ctx: { roles: Role[] }) {
+		employees(args: { first?: number | null; after?: string | null }, ctx: Context) {
 			requireRole(ctx.roles, ['admin', 'manager']);
 			const first = args.first ?? 50;
 			if (first < 1 || first > 100) fail('first must be between 1 and 100.', 'BAD_REQUEST');
@@ -131,11 +205,44 @@ export function createMockBff(
 				}
 			};
 		},
-		employee(args: { id: string }, ctx: { roles: Role[] }) {
+		myAvailability(_: unknown, ctx: Context) {
+			requireRole(ctx.roles, ['admin', 'manager', 'employee']);
+			return weekOf(requireEmployee(ctx));
+		},
+		employeeAvailability(args: { employeeId: string }, ctx: Context) {
+			requireRole(ctx.roles, ['admin', 'manager']);
+			return weekOf(args.employeeId);
+		},
+		setMyAvailability(
+			args: { slots: AvailabilitySlotInput[]; expectedVersion?: number | null },
+			ctx: Context
+		) {
+			requireRole(ctx.roles, ['admin', 'manager', 'employee']);
+			const employeeId = requireEmployee(ctx);
+			const current = weekOf(employeeId);
+			if (args.expectedVersion != null && args.expectedVersion !== current.version) {
+				fail('The availability changed since it was read.', 'BAD_REQUEST', {
+					code: 'STALE_VERSION',
+					currentVersion: current.version
+				});
+			}
+			const slots = normalizeWeek(args.slots);
+			if (JSON.stringify(slots) === JSON.stringify(current.slots)) return current;
+			const week: WeekFieldsFragment = {
+				employeeId,
+				version: current.version + 1,
+				updatedAt: new Date().toISOString(),
+				slots
+			};
+			state.availability = { ...state.availability, [employeeId]: week };
+			save();
+			return week;
+		},
+		employee(args: { id: string }, ctx: Context) {
 			requireRole(ctx.roles, ['admin', 'manager']);
 			return state.employees.find((e) => e.id === args.id) ?? null;
 		},
-		createEmployee(args: { input: CreateEmployeeInput }, ctx: { roles: Role[] }) {
+		createEmployee(args: { input: CreateEmployeeInput }, ctx: Context) {
 			requireRole(ctx.roles, ['admin']);
 			const input = args.input;
 			const key = input.idempotencyKey;
@@ -182,14 +289,14 @@ export function createMockBff(
 
 	return {
 		async execute({ query, variables, operationName, token }) {
-			const { roles } = readAccessClaims(token);
+			const { roles, employeeId } = readAccessClaims(token);
 			return graphql({
 				schema,
 				source: query,
 				rootValue,
 				variableValues: variables,
 				operationName,
-				contextValue: { roles }
+				contextValue: { roles, employeeId } satisfies Context
 			});
 		},
 		reset() {

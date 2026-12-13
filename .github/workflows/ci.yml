@@ -78,7 +78,6 @@ jobs:
           image-ref: ${{ env.IMAGE }}:${{ github.sha }}
           severity: CRITICAL
           ignore-unfixed: true
-          trivyignores: .trivyignore.yaml
           exit-code: '1'
       - id: push
         name: Push

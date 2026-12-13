@@ -2,6 +2,7 @@
 	import { resolve } from '$app/paths';
 	import UsersIcon from '@lucide/svelte/icons/users';
 	import CalendarDaysIcon from '@lucide/svelte/icons/calendar-days';
+	import CalendarCheckIcon from '@lucide/svelte/icons/calendar-check';
 	import ShieldCheckIcon from '@lucide/svelte/icons/shield-check';
 	import { auth } from '#lib/auth/auth.svelte.js';
 	import { hasAnyRole } from '#lib/auth/claims.js';
@@ -27,7 +28,7 @@
 		<p class="text-muted-foreground">Shift scheduling for your organization.</p>
 	</div>
 
-	<div class="grid gap-4 md:grid-cols-3">
+	<div class="grid gap-4 md:grid-cols-2 lg:grid-cols-3">
 		{#if canSeeEmployees}
 			<Card.Root>
 				<Card.Header>
@@ -43,6 +44,21 @@
 				</Card.Header>
 				<Card.Footer>
 					<Button href={resolve('/employees')} variant="outline">Open employees</Button>
+				</Card.Footer>
+			</Card.Root>
+		{/if}
+
+		{#if claims.employeeId}
+			<Card.Root>
+				<Card.Header>
+					<CalendarCheckIcon class="mb-2 size-5 text-primary" />
+					<Card.Title>Availability</Card.Title>
+					<Card.Description>
+						Mark the hours you prefer, would rather not, or can't work in a usual week.
+					</Card.Description>
+				</Card.Header>
+				<Card.Footer>
+					<Button href={resolve('/availability')} variant="outline">Set availability</Button>
 				</Card.Footer>
 			</Card.Root>
 		{/if}

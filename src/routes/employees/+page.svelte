@@ -4,6 +4,7 @@
 	import { page } from '$app/state';
 	import PlusIcon from '@lucide/svelte/icons/plus';
 	import UsersIcon from '@lucide/svelte/icons/users';
+	import CalendarCheckIcon from '@lucide/svelte/icons/calendar-check';
 	import CircleCheckIcon from '@lucide/svelte/icons/circle-check';
 	import CircleAlertIcon from '@lucide/svelte/icons/circle-alert';
 	import { api } from '#lib/api.js';
@@ -144,7 +145,8 @@
 						<Table.Head class="pl-4">Name</Table.Head>
 						<Table.Head>Role</Table.Head>
 						<Table.Head>Seniority</Table.Head>
-						<Table.Head class="pr-4 text-right">Hours / week</Table.Head>
+						<Table.Head class="text-right">Hours / week</Table.Head>
+						<Table.Head class="pr-4"><span class="sr-only">Availability</span></Table.Head>
 					</Table.Row>
 				</Table.Header>
 				<Table.Body>
@@ -170,8 +172,19 @@
 								</Badge>
 							</Table.Cell>
 							<Table.Cell>{seniorityLabel(employee.seniority)}</Table.Cell>
-							<Table.Cell class="pr-4 text-right tabular-nums">
+							<Table.Cell class="text-right tabular-nums">
 								{employee.contractHoursPerWeek}
+							</Table.Cell>
+							<Table.Cell class="pr-4 text-right">
+								<Button
+									variant="ghost"
+									size="sm"
+									href={resolve('/employees/[id]/availability', { id: employee.id })}
+									aria-label={`Availability of ${employee.name}`}
+								>
+									<CalendarCheckIcon />
+									<span class="hidden lg:inline">Availability</span>
+								</Button>
 							</Table.Cell>
 						</Table.Row>
 					{/each}

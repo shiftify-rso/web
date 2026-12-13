@@ -37,3 +37,45 @@ export const CreateEmployeeMutation = graphql(`
 		}
 	}
 `);
+
+export const WeekFields = graphql(`
+	fragment WeekFields on WeeklyAvailability {
+		employeeId
+		version
+		updatedAt
+		slots {
+			day
+			start
+			end
+			kind
+		}
+	}
+`);
+
+export const MyAvailabilityQuery = graphql(`
+	query MyAvailability {
+		myAvailability {
+			...WeekFields
+		}
+	}
+`);
+
+export const EmployeeAvailabilityQuery = graphql(`
+	query EmployeeAvailability($employeeId: ID!) {
+		employee(id: $employeeId) {
+			id
+			name
+		}
+		employeeAvailability(employeeId: $employeeId) {
+			...WeekFields
+		}
+	}
+`);
+
+export const SetMyAvailabilityMutation = graphql(`
+	mutation SetMyAvailability($slots: [AvailabilitySlotInput!]!, $expectedVersion: Int) {
+		setMyAvailability(slots: $slots, expectedVersion: $expectedVersion) {
+			...WeekFields
+		}
+	}
+`);

@@ -16,22 +16,23 @@
 
 	let { mock, children }: { mock: boolean; children: Snippet } = $props();
 
+	type StaticRoute = Exclude<RouteId, `${string}[${string}`>;
 	type NavItem =
-		| { label: string; href: RouteId; roles?: Role[]; soon?: never }
+		| { label: string; href: StaticRoute; roles?: Role[]; soon?: never }
 		/** Not built yet (build plan Phase 2+); shown so the structure is visible. */
 		| { label: string; href?: never; roles?: Role[]; soon: true };
 	const NAV: NavItem[] = [
 		{ href: '/', label: 'Home' },
 		{ href: '/employees', label: 'Employees', roles: ['admin', 'manager'] },
 		{ label: 'Schedule', soon: true },
-		{ label: 'Availability', soon: true },
+		{ href: '/availability', label: 'Availability' },
 		{ label: 'Swaps', soon: true }
 	];
 	const items = $derived(NAV.filter((i) => !i.roles || hasAnyRole(auth.claims.roles, i.roles)));
 	const links = $derived(
-		items.filter((i): i is NavItem & { href: RouteId } => i.href !== undefined)
+		items.filter((i): i is NavItem & { href: StaticRoute } => i.href !== undefined)
 	);
-	const isActive = (href: RouteId) =>
+	const isActive = (href: StaticRoute) =>
 		href === '/' ? page.url.pathname === '/' : page.url.pathname.startsWith(href);
 </script>
 

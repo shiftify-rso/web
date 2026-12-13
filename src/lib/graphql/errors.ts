@@ -11,7 +11,11 @@ const CODE_MESSAGES: Record<string, string> = {
 	EMAIL_TAKEN: 'An employee with this email already exists.',
 	INVALID_EMAIL: 'Enter a valid email address.',
 	NAME_REQUIRED: 'Enter a name.',
-	HOURS_OUT_OF_RANGE: 'Contract hours must be more than 0 and at most 80.'
+	HOURS_OUT_OF_RANGE: 'Contract hours must be more than 0 and at most 80.',
+	OVERLAPPING_SLOTS: 'Two slots on the same day overlap.',
+	INVALID_TIME: 'Times must be between 00:00 and 24:00.',
+	EMPTY_RANGE: 'A slot must end after it starts.',
+	TOO_MANY_SLOTS: 'Too many slots in one week.'
 };
 
 /** HTTP status of the response behind an urql error, if there was one. */

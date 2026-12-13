@@ -4,6 +4,10 @@ updates:
   - package-ecosystem: npm
     directory: /
     schedule: { interval: weekly }
+    ignore:
+      # svelte-check supports TypeScript ^7.1, not 7.0; Dependabot proposes 7.1 once it's released.
+      - dependency-name: typescript
+        versions: ['7.0.x']
     groups:
       dependencies: { patterns: ['*'] }
   - package-ecosystem: github-actions

@@ -60,5 +60,10 @@
 		"@urql/core": "^6.0.4",
 		"graphql": "^17.1.0",
 		"oidc-client-ts": "^3.5.0"
+	},
+	"overrides": {
+		"runed": {
+			"@sveltejs/kit": "$@sveltejs/kit"
+		}
 	}
 }

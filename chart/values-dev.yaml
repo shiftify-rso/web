@@ -4,4 +4,4 @@ image:
   tag: dev
 config:
   authority: /auth/realms/shiftify-dev
-  mock: true # until bff is deployed; set to false once /graphql has a backend
+  mock: false # true: GraphQL answered in the browser by the mock bff, without bff and staff

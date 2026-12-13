@@ -12,7 +12,7 @@ Part of [Shiftify](https://github.com/shiftify-rso/shiftify). See the [general s
 
 ## Status
 
-Walking skeleton (build plan Phase 1): sign in, home, employee list, add employee. By default GraphQL is answered **in the browser by a mock of bff's contract** (a "Mock API" badge shows in the top bar). `bff` serves the same contract, but the employee list needs staff's read endpoints, which aren't in `staff` yet. Once they are, set `mock` to `false` (`chart/values-dev.yaml`, `static/config.json`) and run `make up PROFILE=all SERVICES="staff auth bff web"`.
+Walking skeleton (build plan Phase 1): sign in, home, employee list, add employee. In the cluster, GraphQL goes to `bff`, which calls `staff`: run `make up PROFILE=all SERVICES="staff auth bff web"`. The dev server (`npm run dev`) answers GraphQL **in the browser by a mock of bff's contract** by default (a "Mock API" badge shows in the top bar), so UI work needs only the `core` profile.
 
 ## Run it
 
@@ -60,12 +60,12 @@ npm run build        # static build into build/
 
 Runtime config is `/config.json`, served by nginx from the ConfigMap `web-config` (Helm `config.*`). Changes reach running pods within about a minute and apply on the next page load; no restart.
 
-| Key          | Purpose                                                 | Default                                                                 |
-| ------------ | ------------------------------------------------------- | ----------------------------------------------------------------------- |
-| `authority`  | OIDC issuer; a path is resolved against the page origin | `/auth/realms/shiftify-dev`                                             |
-| `clientId`   | Keycloak client (public, PKCE)                          | `web`                                                                   |
-| `graphqlUrl` | bff GraphQL endpoint                                    | `/graphql`                                                              |
-| `mock`       | answer GraphQL in the browser from the mock bff         | `false` (`true` in `values-dev.yaml` until staff serves employee reads) |
+| Key          | Purpose                                                 | Default                                                     |
+| ------------ | ------------------------------------------------------- | ----------------------------------------------------------- |
+| `authority`  | OIDC issuer; a path is resolved against the page origin | `/auth/realms/shiftify-dev`                                 |
+| `clientId`   | Keycloak client (public, PKCE)                          | `web`                                                       |
+| `graphqlUrl` | bff GraphQL endpoint                                    | `/graphql`                                                  |
+| `mock`       | answer GraphQL in the browser from the mock bff         | `false` (`true` in `static/config.json` for the dev server) |
 
 Helm values: `chart/values.yaml` (defaults), `values-dev.yaml` (kind, Tilt), `values-prod.yaml` (AKS, Argo CD). No secrets: the OIDC client is public.
 

@@ -63,14 +63,21 @@
 			</Card.Root>
 		{/if}
 
-		<Card.Root class="border-dashed">
+		<Card.Root>
 			<Card.Header>
-				<CalendarDaysIcon class="mb-2 size-5 text-muted-foreground" />
+				<CalendarDaysIcon class="mb-2 size-5 text-primary" />
 				<Card.Title>Schedule</Card.Title>
 				<Card.Description>
-					Week grid, timeline and your own shifts arrive with the schedule service.
+					{#if canSeeEmployees}
+						Build a draft around your team's saved availability and review schedule checks.
+					{:else}
+					See the shifts your manager has published for you.
+					{/if}
 				</Card.Description>
 			</Card.Header>
+			<Card.Footer>
+				<Button href={resolve('/schedule')} variant="outline">Open schedule</Button>
+			</Card.Footer>
 		</Card.Root>
 
 		<Card.Root>

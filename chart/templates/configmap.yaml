@@ -7,4 +7,4 @@ metadata:
     {{- include "web.labels" . | nindent 4 }}
 data:
   config.json: |
-    {{- dict "authority" .Values.config.authority "clientId" .Values.config.clientId "graphqlUrl" .Values.config.graphqlUrl "mock" .Values.config.mock | toPrettyJson | nindent 4 }}
+    {{- dict "authority" .Values.config.authority "clientId" .Values.config.clientId "graphqlUrl" .Values.config.graphqlUrl "scheduleUrl" .Values.config.scheduleUrl "mock" .Values.config.mock | toPrettyJson | nindent 4 }}

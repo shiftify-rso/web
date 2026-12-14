@@ -24,7 +24,7 @@
 	const NAV: NavItem[] = [
 		{ href: '/', label: 'Home' },
 		{ href: '/employees', label: 'Employees', roles: ['admin', 'manager'] },
-		{ label: 'Schedule', soon: true },
+		{ href: '/schedule', label: 'Schedule' },
 		{ href: '/availability', label: 'Availability' },
 		{ label: 'Swaps', soon: true }
 	];

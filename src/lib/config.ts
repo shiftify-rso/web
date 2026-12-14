@@ -12,7 +12,9 @@ export interface AppConfig {
 	clientId: string;
 	/** BFF GraphQL endpoint; a path is resolved against the page's origin. */
 	graphqlUrl: string;
-	/** Answer /graphql in the browser from the mock BFF (src/lib/mocks) instead of the network. */
+	/** Schedule REST API prefix; a path is resolved against the page's origin. */
+	scheduleUrl: string;
+	/** Use the in-browser GraphQL and schedule mocks instead of the deployed services. */
 	mock: boolean;
 }
 
@@ -20,18 +22,20 @@ export const DEFAULT_CONFIG: AppConfig = {
 	authority: '/auth/realms/shiftify-dev',
 	clientId: 'web',
 	graphqlUrl: '/graphql',
+	scheduleUrl: '/api/schedule',
 	mock: false
 };
 
 /** Merge a fetched config over the defaults, ignoring unknown keys and wrong types. */
 export function parseConfig(raw: unknown, origin: string): AppConfig {
 	const src = raw && typeof raw === 'object' ? (raw as Record<string, unknown>) : {};
-	const str = (key: 'authority' | 'clientId' | 'graphqlUrl') =>
+	const str = (key: 'authority' | 'clientId' | 'graphqlUrl' | 'scheduleUrl') =>
 		typeof src[key] === 'string' && src[key] !== '' ? src[key] : DEFAULT_CONFIG[key];
 	return {
 		authority: absolute(str('authority'), origin),
 		clientId: str('clientId'),
 		graphqlUrl: absolute(str('graphqlUrl'), origin),
+		scheduleUrl: absolute(str('scheduleUrl'), origin),
 		mock: typeof src.mock === 'boolean' ? src.mock : DEFAULT_CONFIG.mock
 	};
 }

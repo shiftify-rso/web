@@ -79,3 +79,132 @@ export const SetMyAvailabilityMutation = graphql(`
 		}
 	}
 `);
+
+export const ValidationFields = graphql(`
+	fragment ValidationFields on ScheduleValidation {
+		status
+		canPublish
+		validatedAt
+		violations {
+			ruleId
+			ruleType
+			hard
+			employeeId
+			shiftId
+			message
+		}
+	}
+`);
+
+export const ScheduleFields = graphql(`
+	fragment ScheduleFields on Schedule {
+		id
+		periodStart
+		periodEnd
+		status
+		version
+		validation {
+			...ValidationFields
+		}
+	}
+`);
+
+export const ShiftFields = graphql(`
+	fragment ShiftFields on Shift {
+		id
+		startsAt
+		endsAt
+		departmentId
+		slots {
+			positionId
+			count
+		}
+	}
+`);
+
+export const AssignmentFields = graphql(`
+	fragment AssignmentFields on Assignment {
+		id
+		shiftId
+		positionId
+		employeeId
+		locked
+	}
+`);
+
+export const SchedulesQuery = graphql(`
+	query Schedules {
+		schedules {
+			...ScheduleFields
+		}
+	}
+`);
+
+export const ScheduleQuery = graphql(`
+	query Schedule($id: ID!) {
+		schedule(id: $id) {
+			...ScheduleFields
+			shifts {
+				...ShiftFields
+			}
+			assignments {
+				...AssignmentFields
+			}
+		}
+	}
+`);
+
+export const CreateScheduleMutation = graphql(`
+	mutation CreateSchedule($input: CreateScheduleInput!) {
+		createSchedule(input: $input) {
+			...ScheduleFields
+		}
+	}
+`);
+
+export const AddShiftMutation = graphql(`
+	mutation AddShift($scheduleId: ID!, $input: ShiftInput!) {
+		addShift(scheduleId: $scheduleId, input: $input) {
+			shift {
+				...ShiftFields
+			}
+			version
+			validation {
+				...ValidationFields
+			}
+		}
+	}
+`);
+
+export const AssignEmployeeMutation = graphql(`
+	mutation AssignEmployee($scheduleId: ID!, $shiftId: ID!, $positionId: ID!, $employeeId: ID!) {
+		assignEmployee(
+			scheduleId: $scheduleId
+			shiftId: $shiftId
+			positionId: $positionId
+			employeeId: $employeeId
+		) {
+			assignment {
+				...AssignmentFields
+			}
+			version
+			validation {
+				...ValidationFields
+			}
+		}
+	}
+`);
+
+export const UnassignEmployeeMutation = graphql(`
+	mutation UnassignEmployee($scheduleId: ID!, $assignmentId: ID!) {
+		unassignEmployee(scheduleId: $scheduleId, assignmentId: $assignmentId) {
+			assignment {
+				...AssignmentFields
+			}
+			version
+			validation {
+				...ValidationFields
+			}
+		}
+	}
+`);

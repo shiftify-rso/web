@@ -21,6 +21,16 @@ type Documents = {
     "\n\tquery MyAvailability {\n\t\tmyAvailability {\n\t\t\t...WeekFields\n\t\t}\n\t}\n": typeof types.MyAvailabilityDocument,
     "\n\tquery EmployeeAvailability($employeeId: ID!) {\n\t\temployee(id: $employeeId) {\n\t\t\tid\n\t\t\tname\n\t\t}\n\t\temployeeAvailability(employeeId: $employeeId) {\n\t\t\t...WeekFields\n\t\t}\n\t}\n": typeof types.EmployeeAvailabilityDocument,
     "\n\tmutation SetMyAvailability($slots: [AvailabilitySlotInput!]!, $expectedVersion: Int) {\n\t\tsetMyAvailability(slots: $slots, expectedVersion: $expectedVersion) {\n\t\t\t...WeekFields\n\t\t}\n\t}\n": typeof types.SetMyAvailabilityDocument,
+    "\n\tfragment ValidationFields on ScheduleValidation {\n\t\tstatus\n\t\tcanPublish\n\t\tvalidatedAt\n\t\tviolations {\n\t\t\truleId\n\t\t\truleType\n\t\t\thard\n\t\t\temployeeId\n\t\t\tshiftId\n\t\t\tmessage\n\t\t}\n\t}\n": typeof types.ValidationFieldsFragmentDoc,
+    "\n\tfragment ScheduleFields on Schedule {\n\t\tid\n\t\tperiodStart\n\t\tperiodEnd\n\t\tstatus\n\t\tversion\n\t\tvalidation {\n\t\t\t...ValidationFields\n\t\t}\n\t}\n": typeof types.ScheduleFieldsFragmentDoc,
+    "\n\tfragment ShiftFields on Shift {\n\t\tid\n\t\tstartsAt\n\t\tendsAt\n\t\tdepartmentId\n\t\tslots {\n\t\t\tpositionId\n\t\t\tcount\n\t\t}\n\t}\n": typeof types.ShiftFieldsFragmentDoc,
+    "\n\tfragment AssignmentFields on Assignment {\n\t\tid\n\t\tshiftId\n\t\tpositionId\n\t\temployeeId\n\t\tlocked\n\t}\n": typeof types.AssignmentFieldsFragmentDoc,
+    "\n\tquery Schedules {\n\t\tschedules {\n\t\t\t...ScheduleFields\n\t\t}\n\t}\n": typeof types.SchedulesDocument,
+    "\n\tquery Schedule($id: ID!) {\n\t\tschedule(id: $id) {\n\t\t\t...ScheduleFields\n\t\t\tshifts {\n\t\t\t\t...ShiftFields\n\t\t\t}\n\t\t\tassignments {\n\t\t\t\t...AssignmentFields\n\t\t\t}\n\t\t}\n\t}\n": typeof types.ScheduleDocument,
+    "\n\tmutation CreateSchedule($input: CreateScheduleInput!) {\n\t\tcreateSchedule(input: $input) {\n\t\t\t...ScheduleFields\n\t\t}\n\t}\n": typeof types.CreateScheduleDocument,
+    "\n\tmutation AddShift($scheduleId: ID!, $input: ShiftInput!) {\n\t\taddShift(scheduleId: $scheduleId, input: $input) {\n\t\t\tshift {\n\t\t\t\t...ShiftFields\n\t\t\t}\n\t\t\tversion\n\t\t\tvalidation {\n\t\t\t\t...ValidationFields\n\t\t\t}\n\t\t}\n\t}\n": typeof types.AddShiftDocument,
+    "\n\tmutation AssignEmployee($scheduleId: ID!, $shiftId: ID!, $positionId: ID!, $employeeId: ID!) {\n\t\tassignEmployee(\n\t\t\tscheduleId: $scheduleId\n\t\t\tshiftId: $shiftId\n\t\t\tpositionId: $positionId\n\t\t\temployeeId: $employeeId\n\t\t) {\n\t\t\tassignment {\n\t\t\t\t...AssignmentFields\n\t\t\t}\n\t\t\tversion\n\t\t\tvalidation {\n\t\t\t\t...ValidationFields\n\t\t\t}\n\t\t}\n\t}\n": typeof types.AssignEmployeeDocument,
+    "\n\tmutation UnassignEmployee($scheduleId: ID!, $assignmentId: ID!) {\n\t\tunassignEmployee(scheduleId: $scheduleId, assignmentId: $assignmentId) {\n\t\t\tassignment {\n\t\t\t\t...AssignmentFields\n\t\t\t}\n\t\t\tversion\n\t\t\tvalidation {\n\t\t\t\t...ValidationFields\n\t\t\t}\n\t\t}\n\t}\n": typeof types.UnassignEmployeeDocument,
 };
 const documents: Documents = {
     "\n\tfragment EmployeeFields on Employee {\n\t\tid\n\t\tname\n\t\temail\n\t\trole\n\t\tseniority\n\t\tcontractHoursPerWeek\n\t\tdepartmentIds\n\t\tskillIds\n\t}\n": types.EmployeeFieldsFragmentDoc,
@@ -30,6 +40,16 @@ const documents: Documents = {
     "\n\tquery MyAvailability {\n\t\tmyAvailability {\n\t\t\t...WeekFields\n\t\t}\n\t}\n": types.MyAvailabilityDocument,
     "\n\tquery EmployeeAvailability($employeeId: ID!) {\n\t\temployee(id: $employeeId) {\n\t\t\tid\n\t\t\tname\n\t\t}\n\t\temployeeAvailability(employeeId: $employeeId) {\n\t\t\t...WeekFields\n\t\t}\n\t}\n": types.EmployeeAvailabilityDocument,
     "\n\tmutation SetMyAvailability($slots: [AvailabilitySlotInput!]!, $expectedVersion: Int) {\n\t\tsetMyAvailability(slots: $slots, expectedVersion: $expectedVersion) {\n\t\t\t...WeekFields\n\t\t}\n\t}\n": types.SetMyAvailabilityDocument,
+    "\n\tfragment ValidationFields on ScheduleValidation {\n\t\tstatus\n\t\tcanPublish\n\t\tvalidatedAt\n\t\tviolations {\n\t\t\truleId\n\t\t\truleType\n\t\t\thard\n\t\t\temployeeId\n\t\t\tshiftId\n\t\t\tmessage\n\t\t}\n\t}\n": types.ValidationFieldsFragmentDoc,
+    "\n\tfragment ScheduleFields on Schedule {\n\t\tid\n\t\tperiodStart\n\t\tperiodEnd\n\t\tstatus\n\t\tversion\n\t\tvalidation {\n\t\t\t...ValidationFields\n\t\t}\n\t}\n": types.ScheduleFieldsFragmentDoc,
+    "\n\tfragment ShiftFields on Shift {\n\t\tid\n\t\tstartsAt\n\t\tendsAt\n\t\tdepartmentId\n\t\tslots {\n\t\t\tpositionId\n\t\t\tcount\n\t\t}\n\t}\n": types.ShiftFieldsFragmentDoc,
+    "\n\tfragment AssignmentFields on Assignment {\n\t\tid\n\t\tshiftId\n\t\tpositionId\n\t\temployeeId\n\t\tlocked\n\t}\n": types.AssignmentFieldsFragmentDoc,
+    "\n\tquery Schedules {\n\t\tschedules {\n\t\t\t...ScheduleFields\n\t\t}\n\t}\n": types.SchedulesDocument,
+    "\n\tquery Schedule($id: ID!) {\n\t\tschedule(id: $id) {\n\t\t\t...ScheduleFields\n\t\t\tshifts {\n\t\t\t\t...ShiftFields\n\t\t\t}\n\t\t\tassignments {\n\t\t\t\t...AssignmentFields\n\t\t\t}\n\t\t}\n\t}\n": types.ScheduleDocument,
+    "\n\tmutation CreateSchedule($input: CreateScheduleInput!) {\n\t\tcreateSchedule(input: $input) {\n\t\t\t...ScheduleFields\n\t\t}\n\t}\n": types.CreateScheduleDocument,
+    "\n\tmutation AddShift($scheduleId: ID!, $input: ShiftInput!) {\n\t\taddShift(scheduleId: $scheduleId, input: $input) {\n\t\t\tshift {\n\t\t\t\t...ShiftFields\n\t\t\t}\n\t\t\tversion\n\t\t\tvalidation {\n\t\t\t\t...ValidationFields\n\t\t\t}\n\t\t}\n\t}\n": types.AddShiftDocument,
+    "\n\tmutation AssignEmployee($scheduleId: ID!, $shiftId: ID!, $positionId: ID!, $employeeId: ID!) {\n\t\tassignEmployee(\n\t\t\tscheduleId: $scheduleId\n\t\t\tshiftId: $shiftId\n\t\t\tpositionId: $positionId\n\t\t\temployeeId: $employeeId\n\t\t) {\n\t\t\tassignment {\n\t\t\t\t...AssignmentFields\n\t\t\t}\n\t\t\tversion\n\t\t\tvalidation {\n\t\t\t\t...ValidationFields\n\t\t\t}\n\t\t}\n\t}\n": types.AssignEmployeeDocument,
+    "\n\tmutation UnassignEmployee($scheduleId: ID!, $assignmentId: ID!) {\n\t\tunassignEmployee(scheduleId: $scheduleId, assignmentId: $assignmentId) {\n\t\t\tassignment {\n\t\t\t\t...AssignmentFields\n\t\t\t}\n\t\t\tversion\n\t\t\tvalidation {\n\t\t\t\t...ValidationFields\n\t\t\t}\n\t\t}\n\t}\n": types.UnassignEmployeeDocument,
 };
 
 /**
@@ -74,6 +94,46 @@ export function graphql(source: "\n\tquery EmployeeAvailability($employeeId: ID!
  * The graphql function is used to parse GraphQL queries into a document that can be used by GraphQL clients.
  */
 export function graphql(source: "\n\tmutation SetMyAvailability($slots: [AvailabilitySlotInput!]!, $expectedVersion: Int) {\n\t\tsetMyAvailability(slots: $slots, expectedVersion: $expectedVersion) {\n\t\t\t...WeekFields\n\t\t}\n\t}\n"): (typeof documents)["\n\tmutation SetMyAvailability($slots: [AvailabilitySlotInput!]!, $expectedVersion: Int) {\n\t\tsetMyAvailability(slots: $slots, expectedVersion: $expectedVersion) {\n\t\t\t...WeekFields\n\t\t}\n\t}\n"];
+/**
+ * The graphql function is used to parse GraphQL queries into a document that can be used by GraphQL clients.
+ */
+export function graphql(source: "\n\tfragment ValidationFields on ScheduleValidation {\n\t\tstatus\n\t\tcanPublish\n\t\tvalidatedAt\n\t\tviolations {\n\t\t\truleId\n\t\t\truleType\n\t\t\thard\n\t\t\temployeeId\n\t\t\tshiftId\n\t\t\tmessage\n\t\t}\n\t}\n"): (typeof documents)["\n\tfragment ValidationFields on ScheduleValidation {\n\t\tstatus\n\t\tcanPublish\n\t\tvalidatedAt\n\t\tviolations {\n\t\t\truleId\n\t\t\truleType\n\t\t\thard\n\t\t\temployeeId\n\t\t\tshiftId\n\t\t\tmessage\n\t\t}\n\t}\n"];
+/**
+ * The graphql function is used to parse GraphQL queries into a document that can be used by GraphQL clients.
+ */
+export function graphql(source: "\n\tfragment ScheduleFields on Schedule {\n\t\tid\n\t\tperiodStart\n\t\tperiodEnd\n\t\tstatus\n\t\tversion\n\t\tvalidation {\n\t\t\t...ValidationFields\n\t\t}\n\t}\n"): (typeof documents)["\n\tfragment ScheduleFields on Schedule {\n\t\tid\n\t\tperiodStart\n\t\tperiodEnd\n\t\tstatus\n\t\tversion\n\t\tvalidation {\n\t\t\t...ValidationFields\n\t\t}\n\t}\n"];
+/**
+ * The graphql function is used to parse GraphQL queries into a document that can be used by GraphQL clients.
+ */
+export function graphql(source: "\n\tfragment ShiftFields on Shift {\n\t\tid\n\t\tstartsAt\n\t\tendsAt\n\t\tdepartmentId\n\t\tslots {\n\t\t\tpositionId\n\t\t\tcount\n\t\t}\n\t}\n"): (typeof documents)["\n\tfragment ShiftFields on Shift {\n\t\tid\n\t\tstartsAt\n\t\tendsAt\n\t\tdepartmentId\n\t\tslots {\n\t\t\tpositionId\n\t\t\tcount\n\t\t}\n\t}\n"];
+/**
+ * The graphql function is used to parse GraphQL queries into a document that can be used by GraphQL clients.
+ */
+export function graphql(source: "\n\tfragment AssignmentFields on Assignment {\n\t\tid\n\t\tshiftId\n\t\tpositionId\n\t\temployeeId\n\t\tlocked\n\t}\n"): (typeof documents)["\n\tfragment AssignmentFields on Assignment {\n\t\tid\n\t\tshiftId\n\t\tpositionId\n\t\temployeeId\n\t\tlocked\n\t}\n"];
+/**
+ * The graphql function is used to parse GraphQL queries into a document that can be used by GraphQL clients.
+ */
+export function graphql(source: "\n\tquery Schedules {\n\t\tschedules {\n\t\t\t...ScheduleFields\n\t\t}\n\t}\n"): (typeof documents)["\n\tquery Schedules {\n\t\tschedules {\n\t\t\t...ScheduleFields\n\t\t}\n\t}\n"];
+/**
+ * The graphql function is used to parse GraphQL queries into a document that can be used by GraphQL clients.
+ */
+export function graphql(source: "\n\tquery Schedule($id: ID!) {\n\t\tschedule(id: $id) {\n\t\t\t...ScheduleFields\n\t\t\tshifts {\n\t\t\t\t...ShiftFields\n\t\t\t}\n\t\t\tassignments {\n\t\t\t\t...AssignmentFields\n\t\t\t}\n\t\t}\n\t}\n"): (typeof documents)["\n\tquery Schedule($id: ID!) {\n\t\tschedule(id: $id) {\n\t\t\t...ScheduleFields\n\t\t\tshifts {\n\t\t\t\t...ShiftFields\n\t\t\t}\n\t\t\tassignments {\n\t\t\t\t...AssignmentFields\n\t\t\t}\n\t\t}\n\t}\n"];
+/**
+ * The graphql function is used to parse GraphQL queries into a document that can be used by GraphQL clients.
+ */
+export function graphql(source: "\n\tmutation CreateSchedule($input: CreateScheduleInput!) {\n\t\tcreateSchedule(input: $input) {\n\t\t\t...ScheduleFields\n\t\t}\n\t}\n"): (typeof documents)["\n\tmutation CreateSchedule($input: CreateScheduleInput!) {\n\t\tcreateSchedule(input: $input) {\n\t\t\t...ScheduleFields\n\t\t}\n\t}\n"];
+/**
+ * The graphql function is used to parse GraphQL queries into a document that can be used by GraphQL clients.
+ */
+export function graphql(source: "\n\tmutation AddShift($scheduleId: ID!, $input: ShiftInput!) {\n\t\taddShift(scheduleId: $scheduleId, input: $input) {\n\t\t\tshift {\n\t\t\t\t...ShiftFields\n\t\t\t}\n\t\t\tversion\n\t\t\tvalidation {\n\t\t\t\t...ValidationFields\n\t\t\t}\n\t\t}\n\t}\n"): (typeof documents)["\n\tmutation AddShift($scheduleId: ID!, $input: ShiftInput!) {\n\t\taddShift(scheduleId: $scheduleId, input: $input) {\n\t\t\tshift {\n\t\t\t\t...ShiftFields\n\t\t\t}\n\t\t\tversion\n\t\t\tvalidation {\n\t\t\t\t...ValidationFields\n\t\t\t}\n\t\t}\n\t}\n"];
+/**
+ * The graphql function is used to parse GraphQL queries into a document that can be used by GraphQL clients.
+ */
+export function graphql(source: "\n\tmutation AssignEmployee($scheduleId: ID!, $shiftId: ID!, $positionId: ID!, $employeeId: ID!) {\n\t\tassignEmployee(\n\t\t\tscheduleId: $scheduleId\n\t\t\tshiftId: $shiftId\n\t\t\tpositionId: $positionId\n\t\t\temployeeId: $employeeId\n\t\t) {\n\t\t\tassignment {\n\t\t\t\t...AssignmentFields\n\t\t\t}\n\t\t\tversion\n\t\t\tvalidation {\n\t\t\t\t...ValidationFields\n\t\t\t}\n\t\t}\n\t}\n"): (typeof documents)["\n\tmutation AssignEmployee($scheduleId: ID!, $shiftId: ID!, $positionId: ID!, $employeeId: ID!) {\n\t\tassignEmployee(\n\t\t\tscheduleId: $scheduleId\n\t\t\tshiftId: $shiftId\n\t\t\tpositionId: $positionId\n\t\t\temployeeId: $employeeId\n\t\t) {\n\t\t\tassignment {\n\t\t\t\t...AssignmentFields\n\t\t\t}\n\t\t\tversion\n\t\t\tvalidation {\n\t\t\t\t...ValidationFields\n\t\t\t}\n\t\t}\n\t}\n"];
+/**
+ * The graphql function is used to parse GraphQL queries into a document that can be used by GraphQL clients.
+ */
+export function graphql(source: "\n\tmutation UnassignEmployee($scheduleId: ID!, $assignmentId: ID!) {\n\t\tunassignEmployee(scheduleId: $scheduleId, assignmentId: $assignmentId) {\n\t\t\tassignment {\n\t\t\t\t...AssignmentFields\n\t\t\t}\n\t\t\tversion\n\t\t\tvalidation {\n\t\t\t\t...ValidationFields\n\t\t\t}\n\t\t}\n\t}\n"): (typeof documents)["\n\tmutation UnassignEmployee($scheduleId: ID!, $assignmentId: ID!) {\n\t\tunassignEmployee(scheduleId: $scheduleId, assignmentId: $assignmentId) {\n\t\t\tassignment {\n\t\t\t\t...AssignmentFields\n\t\t\t}\n\t\t\tversion\n\t\t\tvalidation {\n\t\t\t\t...ValidationFields\n\t\t\t}\n\t\t}\n\t}\n"];
 
 export function graphql(source: string) {
   return (documents as any)[source] ?? {};

@@ -12,12 +12,15 @@ import { readAccessClaims, type Role } from '#lib/auth/claims.js';
 import type {
 	AvailabilitySlotInput,
 	CreateEmployeeInput,
+	CreateScheduleInput,
+	ShiftInput,
 	EmployeeFieldsFragment,
 	Role as GqlRole,
 	Seniority,
 	WeekFieldsFragment
 } from '#lib/graphql/generated/graphql.js';
 import { DAYS, toMinutes } from '#lib/availability/week.js';
+import * as schedules from './schedule.js';
 
 type StoredEmployee = EmployeeFieldsFragment;
 interface MockState {
@@ -25,6 +28,7 @@ interface MockState {
 	idempotency: Record<string, string>;
 	/** Weekly availability by employee id (the token's employee_id). */
 	availability?: Record<string, WeekFieldsFragment>;
+	schedules?: schedules.MockSchedule[];
 }
 
 const STORAGE_KEY = 'shiftify.mock-bff.v1';
@@ -186,7 +190,67 @@ export function createMockBff(
 	const weekOf = (employeeId: string): WeekFieldsFragment =>
 		state.availability?.[employeeId] ?? { employeeId, version: 0, updatedAt: null, slots: [] };
 
+	const MANAGERS: Role[] = ['admin', 'manager'];
+	const EVERYONE: Role[] = ['admin', 'manager', 'employee'];
+	/** A schedule the caller may see: employees see published ones only. */
+	function visible(id: string, ctx: Context): schedules.MockSchedule | null {
+		const found = (state.schedules ?? []).find((s) => s.id === id);
+		if (!found) return null;
+		return found.status === 'PUBLISHED' || MANAGERS.some((r) => ctx.roles.includes(r))
+			? found
+			: null;
+	}
+	function editable(id: string, ctx: Context): schedules.MockSchedule {
+		requireRole(ctx.roles, MANAGERS);
+		return visible(id, ctx) ?? schedules.scheduleNotFound();
+	}
+	/** After an edit: validate the new version, save, and answer it with the edited thing. */
+	function edited<K extends string, T>(schedule: schedules.MockSchedule, key: K, value: T) {
+		schedule.validation = schedules.mockValidation(schedule, (id) => state.availability?.[id]);
+		save();
+		return { [key]: value, version: schedule.version, validation: schedule.validation } as Record<
+			K,
+			T
+		> & {
+			version: number;
+			validation: schedules.MockSchedule['validation'];
+		};
+	}
+
 	const rootValue = {
+		schedules(_: unknown, ctx: Context) {
+			requireRole(ctx.roles, EVERYONE);
+			return (state.schedules ?? [])
+				.filter((s) => visible(s.id, ctx))
+				.sort((a, b) => b.periodStart.localeCompare(a.periodStart));
+		},
+		schedule(args: { id: string }, ctx: Context) {
+			requireRole(ctx.roles, EVERYONE);
+			return visible(args.id, ctx);
+		},
+		createSchedule(args: { input: CreateScheduleInput }, ctx: Context) {
+			requireRole(ctx.roles, MANAGERS);
+			const schedule = schedules.createSchedule(args.input);
+			state.schedules = [...(state.schedules ?? []), schedule];
+			save();
+			return schedule;
+		},
+		addShift(args: { scheduleId: string; input: ShiftInput }, ctx: Context) {
+			const schedule = editable(args.scheduleId, ctx);
+			return edited(schedule, 'shift', schedules.addShift(schedule, args.input));
+		},
+		assignEmployee(
+			args: { scheduleId: string; shiftId: string; positionId: string; employeeId: string },
+			ctx: Context
+		) {
+			const schedule = editable(args.scheduleId, ctx);
+			const assignment = schedules.assign(schedule, args.shiftId, args.positionId, args.employeeId);
+			return edited(schedule, 'assignment', assignment);
+		},
+		unassignEmployee(args: { scheduleId: string; assignmentId: string }, ctx: Context) {
+			const schedule = editable(args.scheduleId, ctx);
+			return edited(schedule, 'assignment', schedules.unassign(schedule, args.assignmentId));
+		},
 		employees(args: { first?: number | null; after?: string | null }, ctx: Context) {
 			requireRole(ctx.roles, ['admin', 'manager']);
 			const first = args.first ?? 50;

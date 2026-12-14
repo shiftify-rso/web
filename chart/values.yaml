@@ -12,7 +12,6 @@ config:
   authority: /auth/realms/shiftify-dev # a path is resolved against the page origin
   clientId: web
   graphqlUrl: /graphql
-  scheduleUrl: /api/schedule
   mock: false # true: GraphQL answered in the browser by the mock bff
 
 route:

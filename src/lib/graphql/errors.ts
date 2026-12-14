@@ -15,7 +15,11 @@ const CODE_MESSAGES: Record<string, string> = {
 	OVERLAPPING_SLOTS: 'Two slots on the same day overlap.',
 	INVALID_TIME: 'Times must be between 00:00 and 24:00.',
 	EMPTY_RANGE: 'A slot must end after it starts.',
-	TOO_MANY_SLOTS: 'Too many slots in one week.'
+	TOO_MANY_SLOTS: 'Too many slots in one week.',
+	INVALID_PERIOD: 'The week must end on or after its start, and last at most 63 days.',
+	INVALID_SHIFT_TIME: 'A shift must end after it starts and last at most 24 hours.',
+	SHIFT_OUTSIDE_PERIOD: 'A shift must start on a day of this schedule.',
+	INVALID_SLOTS: 'A shift needs 1–50 people.'
 };
 
 /** HTTP status of the response behind an urql error, if there was one. */

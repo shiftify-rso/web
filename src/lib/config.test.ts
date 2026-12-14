@@ -6,29 +6,20 @@ const ORIGIN = 'http://localhost';
 describe('parseConfig', () => {
 	it('resolves relative URLs against the page origin', () => {
 		const c = parseConfig(
-			{
-				authority: '/auth/realms/shiftify-prod',
-				graphqlUrl: '/graphql',
-				scheduleUrl: '/api/schedule/v1'
-			},
+			{ authority: '/auth/realms/shiftify-prod', graphqlUrl: '/graphql' },
 			'https://shiftify.example'
 		);
 		expect(c.authority).toBe('https://shiftify.example/auth/realms/shiftify-prod');
 		expect(c.graphqlUrl).toBe('https://shiftify.example/graphql');
-		expect(c.scheduleUrl).toBe('https://shiftify.example/api/schedule/v1');
 	});
 
 	it('keeps absolute URLs (Vite dev server on :5173 with Keycloak on :80)', () => {
 		const c = parseConfig(
-			{
-				authority: 'http://localhost/auth/realms/shiftify-dev',
-				scheduleUrl: 'http://localhost/api/schedule/v1'
-			},
+			{ authority: 'http://localhost/auth/realms/shiftify-dev' },
 			'http://localhost:5173'
 		);
 		expect(c.authority).toBe('http://localhost/auth/realms/shiftify-dev');
 		expect(c.graphqlUrl).toBe('http://localhost:5173/graphql');
-		expect(c.scheduleUrl).toBe('http://localhost/api/schedule/v1');
 	});
 
 	it('falls back to defaults for missing or wrongly typed values', () => {
@@ -39,7 +30,6 @@ describe('parseConfig', () => {
 			authority: 'http://localhost/auth/realms/shiftify-dev',
 			clientId: 'web',
 			graphqlUrl: 'http://localhost/graphql',
-			scheduleUrl: 'http://localhost/api/schedule',
 			mock: false
 		});
 	});

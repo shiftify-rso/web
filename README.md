@@ -12,7 +12,7 @@ Part of [Shiftify](https://github.com/shiftify-rso/shiftify). See the [general s
 
 ## Status
 
-The app includes sign in, employee management, weekly availability, and a first schedule planner. Managers can create company-wide weekly drafts, add shifts, see saved availability in the assignment choices, and assign employees. Employees see their shifts on published schedules. Schedule publishing is still disabled in the service. In the cluster, GraphQL goes to `bff`; schedule requests use the schedule REST API at `/api/schedule`. The Tilt web config uses the services, while the Vite dev server's `static/config.json` uses browser mocks.
+The app includes sign in, employee management, weekly availability, and a first schedule planner. Managers can create company-wide weekly drafts, add shifts, see saved availability in the assignment choices, and assign employees. Employees see their shifts on published schedules. Schedule publishing is still disabled in the service. Everything goes through `bff` GraphQL. The Tilt web config uses the services, while the Vite dev server's `static/config.json` uses the browser mock bff.
 
 ## Run it
 
@@ -25,7 +25,7 @@ cd ../infra
 make up PROFILE=all SERVICES="staff auth availability rules schedule bff web"
 ```
 
-Open http://localhost/ and sign in as `admin` (password from `make creds`). Tilt rebuilds the image on every change (about a minute). The schedule page needs `schedule` and `rules` loaded; employees and availability display need `staff`, `auth`, `availability`, and `bff` too.
+Open http://localhost/ and sign in as `admin` (password from `make creds`). Tilt rebuilds the image on every change (about a minute). The schedule page needs `schedule`, `rules` and `bff` loaded; employees and availability display need `staff`, `auth`, `availability`, and `bff` too.
 
 ### Dev server (fast reload)
 
@@ -60,13 +60,12 @@ npm run build        # static build into build/
 
 Runtime config is `/config.json`, served by nginx from the ConfigMap `web-config` (Helm `config.*`). Changes reach running pods within about a minute and apply on the next page load; no restart.
 
-| Key           | Purpose                                                 | Default                                                     |
-| ------------- | ------------------------------------------------------- | ----------------------------------------------------------- |
-| `authority`   | OIDC issuer; a path is resolved against the page origin | `/auth/realms/shiftify-dev`                                 |
-| `clientId`    | Keycloak client (public, PKCE)                          | `web`                                                       |
-| `graphqlUrl`  | bff GraphQL endpoint                                    | `/graphql`                                                  |
-| `scheduleUrl` | Schedule REST API prefix                                | `/api/schedule`                                             |
-| `mock`        | use browser GraphQL and local schedule mocks            | `false` (`true` in `static/config.json` for the dev server) |
+| Key          | Purpose                                                 | Default                                                     |
+| ------------ | ------------------------------------------------------- | ----------------------------------------------------------- |
+| `authority`  | OIDC issuer; a path is resolved against the page origin | `/auth/realms/shiftify-dev`                                 |
+| `clientId`   | Keycloak client (public, PKCE)                          | `web`                                                       |
+| `graphqlUrl` | bff GraphQL endpoint                                    | `/graphql`                                                  |
+| `mock`       | answer GraphQL in the browser (mock bff)                | `false` (`true` in `static/config.json` for the dev server) |
 
 Helm values: `chart/values.yaml` (defaults), `values-dev.yaml` (kind, Tilt), `values-prod.yaml` (AKS, Argo CD). No secrets: the OIDC client is public.
 
@@ -74,7 +73,7 @@ Helm values: `chart/values.yaml` (defaults), `values-dev.yaml` (kind, Tilt), `va
 
 - **Login:** [`src/lib/auth/auth.svelte.ts`](src/lib/auth/auth.svelte.ts) wraps `oidc-client-ts` (authorization code + PKCE). Every page except `/callback` and `/signed-out` requires a session; the root layout redirects to Keycloak and returns to the same page. Roles come from the access token's `realm_access.roles` and only decide what the UI shows; bff enforces them.
 - **API:** [`src/lib/graphql`](src/lib/graphql): the urql client adds the Bearer token; operations live in `operations.ts`, and their types are generated from `schema.graphql`.
-- **Schedule:** [`src/lib/schedule`](src/lib/schedule) calls the protected schedule REST API with the signed-in access token. In mock mode, schedules are stored locally in the browser; its validation status is mock-only. Draft shifts display saved weekly availability from the existing BFF query before assignment. Unavailable times are disabled in the assignment picker; preferences remain advisory.
+- **Schedule:** [`/schedule`](src/routes/schedule/+page.svelte) uses bff's schedule operations; each edit answers the new validation from rules. [`src/lib/schedule/planner.ts`](src/lib/schedule/planner.ts) handles the organization's zone and shows how a shift fits each employee's saved week (a hint; rules decides). Until staff serves positions, every shift has one "anyone" slot.
 - **Contract:** `schema.graphql` is a copy of [`bff/contracts/schema.graphql`](https://github.com/shiftify-rso/bff/blob/main/contracts/schema.graphql). After a contract change in bff, run `npm run schema:sync` (copies from `../bff`, or from GitHub) and commit the regenerated types.
 - **Mock bff:** [`src/lib/mocks`](src/lib/mocks): MSW's service worker answers `/graphql` by executing the query against that schema with graphql-js, applying bff's rules (roles, validation codes, idempotency keys). Requests without a token get 401, like at the gateway.
 - **Availability:** [`src/lib/availability`](src/lib/availability): `week.ts` converts between bff's slots (`MONDAY 08:00–16:00 PREFER`) and a 7 × 48 grid of half-hour cells; `week-grid.svelte` paints cells by click or drag. Saving sends the whole week with the version it was loaded at, so a save from another tab is reported instead of overwritten.
@@ -89,7 +88,7 @@ src/lib/graphql/       schema copy, operations, generated types, client, error m
 src/lib/mocks/         mock bff (contract-based) + MSW setup
 src/lib/employees/     form validation and labels
 src/lib/availability/  week ↔ slots conversion, week grid component
-src/lib/schedule/      schedule REST client and local mock data
+src/lib/schedule/      planner helpers: organization zone, availability fit
 src/lib/components/    app shell, shadcn-svelte components (ui/)
 static/config.json     runtime config for the dev server
 nginx/, Dockerfile     image: static build served by nginx-unprivileged on :8080

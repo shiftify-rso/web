@@ -71,7 +71,7 @@
 					{#if canSeeEmployees}
 						Build a draft around your team's saved availability and review schedule checks.
 					{:else}
-					See the shifts your manager has published for you.
+						See the shifts your manager has published for you.
 					{/if}
 				</Card.Description>
 			</Card.Header>

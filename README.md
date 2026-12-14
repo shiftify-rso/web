@@ -60,13 +60,13 @@ npm run build        # static build into build/
 
 Runtime config is `/config.json`, served by nginx from the ConfigMap `web-config` (Helm `config.*`). Changes reach running pods within about a minute and apply on the next page load; no restart.
 
-| Key          | Purpose                                                 | Default                                                     |
-| ------------ | ------------------------------------------------------- | ----------------------------------------------------------- |
-| `authority`  | OIDC issuer; a path is resolved against the page origin | `/auth/realms/shiftify-dev`                                 |
-| `clientId`   | Keycloak client (public, PKCE)                          | `web`                                                       |
-| `graphqlUrl` | bff GraphQL endpoint                                    | `/graphql`                                                  |
+| Key           | Purpose                                                 | Default                                                     |
+| ------------- | ------------------------------------------------------- | ----------------------------------------------------------- |
+| `authority`   | OIDC issuer; a path is resolved against the page origin | `/auth/realms/shiftify-dev`                                 |
+| `clientId`    | Keycloak client (public, PKCE)                          | `web`                                                       |
+| `graphqlUrl`  | bff GraphQL endpoint                                    | `/graphql`                                                  |
 | `scheduleUrl` | Schedule REST API prefix                                | `/api/schedule`                                             |
-| `mock`       | use browser GraphQL and local schedule mocks            | `false` (`true` in `static/config.json` for the dev server) |
+| `mock`        | use browser GraphQL and local schedule mocks            | `false` (`true` in `static/config.json` for the dev server) |
 
 Helm values: `chart/values.yaml` (defaults), `values-dev.yaml` (kind, Tilt), `values-prod.yaml` (AKS, Argo CD). No secrets: the OIDC client is public.
 

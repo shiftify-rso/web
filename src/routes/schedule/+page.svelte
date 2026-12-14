@@ -1,11 +1,21 @@
 <script lang="ts">
 	import { onMount } from 'svelte';
+	import { SvelteDate } from 'svelte/reactivity';
 	import { auth } from '#lib/auth/auth.svelte.js';
 	import { hasAnyRole } from '#lib/auth/claims.js';
 	import { api } from '#lib/api.js';
 	import { EmployeeAvailabilityQuery, EmployeesQuery } from '#lib/graphql/operations.js';
-	import type { EmployeeFieldsFragment, WeekFieldsFragment } from '#lib/graphql/generated/graphql.js';
-	import { scheduleApi, type Assignment, type Schedule, type Shift, type Violation } from '#lib/schedule/api.js';
+	import type {
+		EmployeeFieldsFragment,
+		WeekFieldsFragment
+	} from '#lib/graphql/generated/graphql.js';
+	import {
+		scheduleApi,
+		type Assignment,
+		type Schedule,
+		type Shift,
+		type Violation
+	} from '#lib/schedule/api.js';
 	import * as Alert from '#lib/components/ui/alert/index.js';
 	import * as Card from '#lib/components/ui/card/index.js';
 	import * as Empty from '#lib/components/ui/empty/index.js';
@@ -39,23 +49,26 @@
 	let mutatingShift = $state(false);
 	let error = $state('');
 	let employeeError = $state('');
-	let periodStart = $state(weekStart(new Date()));
-	let periodEnd = $state(addDays(periodStart, 6));
-	let shiftStart = $state(`${periodStart}T08:00`);
-	let shiftEnd = $state(`${periodStart}T16:00`);
+	const initialPeriodStart = weekStart(new Date());
+	let periodStart = $state(initialPeriodStart);
+	let periodEnd = $state(addDays(initialPeriodStart, 6));
+	let shiftStart = $state(`${initialPeriodStart}T08:00`);
+	let shiftEnd = $state(`${initialPeriodStart}T16:00`);
 	let peopleNeeded = $state('1');
 	let chosenEmployee = $state<Record<string, string>>({});
 	let busyShift = $state('');
 
 	const selected = $derived(schedules.find((schedule) => schedule.id === selectedId));
 	const days = $derived(selected ? dateRange(selected.period_start, selected.period_end) : []);
-	const employeeNames = $derived(new Map(employees.map((employee) => [employee.id, employee.name])));
+	const employeeNames = $derived(
+		new Map(employees.map((employee) => [employee.id, employee.name]))
+	);
 	const ownAssignmentCount = $derived(
 		assignments.filter((assignment) => assignment.employee_id === employeeId).length
 	);
 
 	function weekStart(date: Date): string {
-		const monday = new Date(date.getFullYear(), date.getMonth(), date.getDate());
+		const monday = new SvelteDate(date.getFullYear(), date.getMonth(), date.getDate());
 		monday.setDate(monday.getDate() - ((monday.getDay() + 6) % 7));
 		return dateKey(monday);
 	}
@@ -76,7 +89,8 @@
 		const [year, month, day] = key.split('-').map(Number);
 		return new Intl.DateTimeFormat(undefined, {
 			weekday: weekday ? 'short' : undefined,
-			month: 'short', day: 'numeric'
+			month: 'short',
+			day: 'numeric'
 		}).format(new Date(year, month - 1, day));
 	}
 	function dateTimeLocal(key: string, time: string): string {
@@ -93,7 +107,8 @@
 		return new Date(value).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
 	}
 	function slotsForDay(day: string): Shift[] {
-		return shifts.filter((shift) => dateKey(new Date(shift.starts_at)) === day)
+		return shifts
+			.filter((shift) => dateKey(new Date(shift.starts_at)) === day)
 			.sort((a, b) => a.starts_at.localeCompare(b.starts_at));
 	}
 	function assignmentsForShift(shiftId: string): Assignment[] {
@@ -108,10 +123,19 @@
 		return employeeNames.get(assignment.employee_id) ?? 'Employee';
 	}
 	function availabilityStatus(schedule: Schedule): { label: string; tone: string } {
-		if (data.config.mock || new URL(data.config.scheduleUrl).origin === window.location.origin) return { label: 'Mock checks only', tone: 'border-amber-300 bg-amber-50 text-amber-950' };
-		if (schedule.validation_status === 'unavailable') return { label: 'Validation unavailable', tone: 'border-amber-300 bg-amber-50 text-amber-950' };
-		if (schedule.validation_status === 'violations') return { label: 'Review validation', tone: 'border-amber-300 bg-amber-50 text-amber-950' };
-		return { label: 'No detected conflicts', tone: 'border-emerald-300 bg-emerald-50 text-emerald-950' };
+		if (data.config.mock || new URL(data.config.scheduleUrl).origin === window.location.origin)
+			return { label: 'Mock checks only', tone: 'border-amber-300 bg-amber-50 text-amber-950' };
+		if (schedule.validation_status === 'unavailable')
+			return {
+				label: 'Validation unavailable',
+				tone: 'border-amber-300 bg-amber-50 text-amber-950'
+			};
+		if (schedule.validation_status === 'violations')
+			return { label: 'Review validation', tone: 'border-amber-300 bg-amber-50 text-amber-950' };
+		return {
+			label: 'No detected conflicts',
+			tone: 'border-emerald-300 bg-emerald-50 text-emerald-950'
+		};
 	}
 	function scheduleViolations(schedule: Schedule): Violation[] {
 		return schedule.validation_violations ?? [];
@@ -121,14 +145,17 @@
 		error = '';
 		try {
 			schedules = await client.listSchedules();
-			selectedId = preferredId && schedules.some((schedule) => schedule.id === preferredId)
-				? preferredId
-				: (schedules[0]?.id ?? '');
+			selectedId =
+				preferredId && schedules.some((schedule) => schedule.id === preferredId)
+					? preferredId
+					: (schedules[0]?.id ?? '');
 			if (selectedId) {
 				await loadSelected();
 				if (preferredId) startFromSchedule();
+			} else {
+				shifts = [];
+				assignments = [];
 			}
-			else { shifts = []; assignments = []; }
 		} catch (cause) {
 			error = cause instanceof Error ? cause.message : "Couldn't load schedules.";
 		} finally {
@@ -138,25 +165,40 @@
 	async function loadSelected() {
 		if (!selectedId) return;
 		const [schedule, currentShifts, currentAssignments] = await Promise.all([
-			client.getSchedule(selectedId), client.listShifts(selectedId), client.listAssignments(selectedId)
+			client.getSchedule(selectedId),
+			client.listShifts(selectedId),
+			client.listAssignments(selectedId)
 		]);
-		schedules = schedules.map((item) => item.id === selectedId ? schedule : item);
+		schedules = schedules.map((item) => (item.id === selectedId ? schedule : item));
 		shifts = currentShifts;
 		assignments = currentAssignments;
 	}
 	async function loadEmployees() {
-		const result = await api().query(EmployeesQuery, { first: 100, after: null }, { requestPolicy: 'network-only' }).toPromise();
+		const result = await api()
+			.query(EmployeesQuery, { first: 100, after: null }, { requestPolicy: 'network-only' })
+			.toPromise();
 		if (!result.data) {
-			employeeError = 'Employee names and availability could not be loaded. You can still add shifts.';
+			employeeError =
+				'Employee names and availability could not be loaded. You can still add shifts.';
 			return;
 		}
 		employees = result.data.employees.edges.map((edge) => edge.node);
-		const weeks = await Promise.all(employees.map(async (employee) => {
-			const week = await api().query(EmployeeAvailabilityQuery, { employeeId: employee.id }, { requestPolicy: 'network-only' }).toPromise();
-			return [employee.id, week.data?.employeeAvailability ?? null] as const;
-		}));
+		const weeks = await Promise.all(
+			employees.map(async (employee) => {
+				const week = await api()
+					.query(
+						EmployeeAvailabilityQuery,
+						{ employeeId: employee.id },
+						{ requestPolicy: 'network-only' }
+					)
+					.toPromise();
+				return [employee.id, week.data?.employeeAvailability ?? null] as const;
+			})
+		);
 		availabilityByEmployee = Object.fromEntries(weeks);
-		if (weeks.some(([, week]) => week === null)) employeeError = 'Some availability could not be loaded. Check before assigning those employees.';
+		if (weeks.some(([, week]) => week === null))
+			employeeError =
+				'Some availability could not be loaded. Check before assigning those employees.';
 	}
 	function availabilityLabel(id: string, shift: Shift): string {
 		const week = availabilityByEmployee[id];
@@ -171,7 +213,15 @@
 		for (let key = startKey; key <= endKey; key = addDays(key, 1)) {
 			const [year, month, day] = key.split('-').map(Number);
 			const date = new Date(year, month - 1, day);
-			const weekday = ['SUNDAY', 'MONDAY', 'TUESDAY', 'WEDNESDAY', 'THURSDAY', 'FRIDAY', 'SATURDAY'][date.getDay()];
+			const weekday = [
+				'SUNDAY',
+				'MONDAY',
+				'TUESDAY',
+				'WEDNESDAY',
+				'THURSDAY',
+				'FRIDAY',
+				'SATURDAY'
+			][date.getDay()];
 			const from = key === startKey ? start.getHours() * 60 + start.getMinutes() : 0;
 			const to = key === endKey ? end.getHours() * 60 + end.getMinutes() : 1440;
 			for (const slot of week.slots) {
@@ -203,18 +253,27 @@
 			startFromSchedule();
 		} catch (cause) {
 			error = cause instanceof Error ? cause.message : "Couldn't create the schedule.";
-		} finally { saving = false; }
+		} finally {
+			saving = false;
+		}
 	}
 	async function addShift() {
 		if (!selected) return;
 		mutatingShift = true;
 		error = '';
 		try {
-			await client.addShift(selected.id, withLocalOffset(shiftStart), withLocalOffset(shiftEnd), Number(peopleNeeded));
+			await client.addShift(
+				selected.id,
+				withLocalOffset(shiftStart),
+				withLocalOffset(shiftEnd),
+				Number(peopleNeeded)
+			);
 			await loadSchedules(selected.id);
 		} catch (cause) {
 			error = cause instanceof Error ? cause.message : "Couldn't add the shift.";
-		} finally { mutatingShift = false; }
+		} finally {
+			mutatingShift = false;
+		}
 	}
 	async function assign(shift: Shift) {
 		const employee = chosenEmployee[shift.id];
@@ -227,7 +286,9 @@
 			await loadSchedules(selected.id);
 		} catch (cause) {
 			error = cause instanceof Error ? cause.message : "Couldn't assign this employee.";
-		} finally { busyShift = ''; }
+		} finally {
+			busyShift = '';
+		}
 	}
 	async function removeAssignment(assignmentId: string) {
 		if (!selected) return;
@@ -238,7 +299,9 @@
 			await loadSchedules(selected.id);
 		} catch (cause) {
 			error = cause instanceof Error ? cause.message : "Couldn't remove this assignment.";
-		} finally { busyShift = ''; }
+		} finally {
+			busyShift = '';
+		}
 	}
 	function selectSchedule(id: string) {
 		selectedId = id;
@@ -262,11 +325,15 @@
 		<div>
 			<h1 class="text-2xl font-semibold tracking-tight">Schedule</h1>
 			<p class="text-muted-foreground">
-				{canManage ? 'Plan the week around your team’s saved availability.' : 'Your published shifts for the week.'}
+				{canManage
+					? 'Plan the week around your team’s saved availability.'
+					: 'Your published shifts for the week.'}
 			</p>
 		</div>
 		{#if selected}
-			<Badge variant="outline" class="gap-1.5"><CalendarDaysIcon />{dateLabel(selected.period_start)} – {dateLabel(selected.period_end)}</Badge>
+			<Badge variant="outline" class="gap-1.5">
+				<CalendarDaysIcon />{dateLabel(selected.period_start)} – {dateLabel(selected.period_end)}
+			</Badge>
 		{/if}
 	</div>
 
@@ -281,7 +348,10 @@
 		<Alert.Root class="border-amber-300 bg-amber-50 text-amber-950">
 			<CircleAlertIcon />
 			<Alert.Title>Local mock schedule</Alert.Title>
-			<Alert.Description>Drafts are saved in this browser. Availability labels come from the BFF mock; legal validation and publishing are simulated or unavailable.</Alert.Description>
+			<Alert.Description>
+				Drafts are saved in this browser. Availability labels come from the BFF mock; legal
+				validation and publishing are simulated or unavailable.
+			</Alert.Description>
 		</Alert.Root>
 	{/if}
 
@@ -296,12 +366,30 @@
 				<Card.Root>
 					<Card.Header>
 						<Card.Title>Create a weekly draft</Card.Title>
-						<Card.Description>Start with a company-wide week. Departments can be added later.</Card.Description>
+						<Card.Description>
+							Start with a company-wide week. Departments can be added later.
+						</Card.Description>
 					</Card.Header>
 					<Card.Content class="grid gap-3 sm:grid-cols-[1fr_1fr_auto] sm:items-end">
-						<div class="grid gap-1.5"><Label for="period-start">Week starts</Label><Input id="period-start" type="date" bind:value={periodStart} onchange={() => periodEnd = addDays(periodStart, 6)} /></div>
-						<div class="grid gap-1.5"><Label for="period-end">Week ends</Label><Input id="period-end" type="date" bind:value={periodEnd} /></div>
-						<Button onclick={createSchedule} disabled={saving || !periodStart || !periodEnd || periodEnd < periodStart}>
+						<div class="grid gap-1.5">
+							<Label for="period-start">Week starts</Label><Input
+								id="period-start"
+								type="date"
+								bind:value={periodStart}
+								onchange={() => (periodEnd = addDays(periodStart, 6))}
+							/>
+						</div>
+						<div class="grid gap-1.5">
+							<Label for="period-end">Week ends</Label><Input
+								id="period-end"
+								type="date"
+								bind:value={periodEnd}
+							/>
+						</div>
+						<Button
+							onclick={createSchedule}
+							disabled={saving || !periodStart || !periodEnd || periodEnd < periodStart}
+						>
 							{#if saving}<Spinner />{:else}<PlusIcon />{/if}Create draft
 						</Button>
 					</Card.Content>
@@ -310,19 +398,54 @@
 				{#if selected?.status === 'draft'}
 					<Card.Root>
 						<Card.Header>
-						<Card.Title>Add a shift</Card.Title>
-									<Card.Description>Set the local start and end; employee options show their saved weekly availability.</Card.Description>
-						{#if employeeError}<p class="text-xs text-amber-800">{employeeError}</p>{/if}
-					</Card.Header>
-					<Card.Content class="grid gap-3 sm:grid-cols-2">
-						<div class="grid gap-1.5"><Label for="shift-start">Starts</Label><Input id="shift-start" type="datetime-local" bind:value={shiftStart} /></div>
-						<div class="grid gap-1.5"><Label for="shift-end">Ends</Label><Input id="shift-end" type="datetime-local" bind:value={shiftEnd} /></div>
-						<div class="grid gap-1.5"><Label for="people-needed">People needed</Label><Input id="people-needed" type="number" min="1" max="50" bind:value={peopleNeeded} /></div>
-						<div class="flex items-end"><Button class="w-full" onclick={addShift} disabled={mutatingShift || !shiftStart || !shiftEnd || Number(peopleNeeded) < 1}>
-							{#if mutatingShift}<Spinner />{:else}<PlusIcon />{/if}Add shift
-						</Button></div>
-						<Button variant="ghost" size="sm" class="sm:col-span-2 sm:justify-self-start" onclick={startFromSchedule}>Use first day of this week</Button>
-					</Card.Content>
+							<Card.Title>Add a shift</Card.Title>
+							<Card.Description>
+								Set the local start and end; employee options show their saved weekly availability.
+							</Card.Description>
+							{#if employeeError}<p class="text-xs text-amber-800">{employeeError}</p>{/if}
+						</Card.Header>
+						<Card.Content class="grid gap-3 sm:grid-cols-2">
+							<div class="grid gap-1.5">
+								<Label for="shift-start">Starts</Label><Input
+									id="shift-start"
+									type="datetime-local"
+									bind:value={shiftStart}
+								/>
+							</div>
+							<div class="grid gap-1.5">
+								<Label for="shift-end">Ends</Label><Input
+									id="shift-end"
+									type="datetime-local"
+									bind:value={shiftEnd}
+								/>
+							</div>
+							<div class="grid gap-1.5">
+								<Label for="people-needed">People needed</Label><Input
+									id="people-needed"
+									type="number"
+									min="1"
+									max="50"
+									bind:value={peopleNeeded}
+								/>
+							</div>
+							<div class="flex items-end">
+								<Button
+									class="w-full"
+									onclick={addShift}
+									disabled={mutatingShift || !shiftStart || !shiftEnd || Number(peopleNeeded) < 1}
+								>
+									{#if mutatingShift}<Spinner />{:else}<PlusIcon />{/if}Add shift
+								</Button>
+							</div>
+							<Button
+								variant="ghost"
+								size="sm"
+								class="sm:col-span-2 sm:justify-self-start"
+								onclick={startFromSchedule}
+							>
+								Use first day of this week
+							</Button>
+						</Card.Content>
 					</Card.Root>
 				{/if}
 			</div>
@@ -332,16 +455,25 @@
 			<div class="flex flex-wrap items-center justify-between gap-3">
 				<div class="flex items-center gap-3">
 					<Label for="schedule-select" class="sr-only">Choose schedule</Label>
-					<NativeSelect.Root id="schedule-select" bind:value={selectedId} onchange={(event) => selectSchedule(event.currentTarget.value)} aria-label="Choose schedule">
+					<NativeSelect.Root
+						id="schedule-select"
+						value={selectedId}
+						onchange={(event: Event & { currentTarget: HTMLSelectElement }) =>
+							selectSchedule(event.currentTarget.value)}
+						aria-label="Choose schedule"
+					>
 						{#each schedules as schedule (schedule.id)}
-							<option value={schedule.id}>{dateLabel(schedule.period_start)} – {dateLabel(schedule.period_end)} · {schedule.status}</option>
+							<option value={schedule.id}>
+								{dateLabel(schedule.period_start)} – {dateLabel(schedule.period_end)} · {schedule.status}
+							</option>
 						{/each}
 					</NativeSelect.Root>
 					{#if selected}<Badge variant="outline" class="capitalize">{selected.status}</Badge>{/if}
 				</div>
 				{#if canManage && selected}
 					<Badge variant="outline" class={availabilityStatus(selected).tone}>
-						{#if selected.validation_status === 'valid'}<CircleCheckIcon />{:else}<CircleAlertIcon />{/if}
+						{#if selected.validation_status === 'valid'}<CircleCheckIcon />{:else}<CircleAlertIcon
+							/>{/if}
 						{availabilityStatus(selected).label}
 					</Badge>
 				{/if}
@@ -354,7 +486,10 @@
 					<Alert.Description>
 						<ul class="list-disc space-y-1 pl-4">
 							{#each scheduleViolations(selected) as violation, i (`${violation.rule_id}-${i}`)}
-								<li>{violation.message}{#if !violation.hard} <span class="text-amber-700">(warning)</span>{/if}</li>
+								<li>
+									{violation.message}{#if !violation.hard}
+										<span class="text-amber-700">(warning)</span>{/if}
+								</li>
 							{/each}
 						</ul>
 					</Alert.Description>
@@ -365,17 +500,24 @@
 				<Alert.Root>
 					<CircleAlertIcon />
 					<Alert.Title>Schedule checks are unavailable</Alert.Title>
-					<Alert.Description>Some schedule information may be incomplete while the rules service is offline.</Alert.Description>
+					<Alert.Description>
+						Some schedule information may be incomplete while the rules service is offline.
+					</Alert.Description>
 				</Alert.Root>
 			{/if}
 
 			<div class="overflow-hidden rounded-xl border bg-background">
 				<div class="overflow-x-auto">
-					<div class="grid min-w-[980px]" style={`grid-template-columns: repeat(${Math.max(days.length, 1)}, minmax(140px, 1fr))`}>
+					<div
+						class="grid min-w-[980px]"
+						style={`grid-template-columns: repeat(${Math.max(days.length, 1)}, minmax(140px, 1fr))`}
+					>
 						{#each days as day (day)}
 							<section class="min-h-64 border-r last:border-r-0">
 								<header class="border-b bg-muted/40 px-3 py-3">
-									<p class="text-xs font-medium text-muted-foreground uppercase">{dateLabel(day, true)}</p>
+									<p class="text-xs font-medium text-muted-foreground uppercase">
+										{dateLabel(day, true)}
+									</p>
 									<p class="mt-0.5 font-semibold">{dateLabel(day)}</p>
 								</header>
 								<div class="flex flex-col gap-2 p-2">
@@ -383,30 +525,57 @@
 										<Empty.Root class="min-h-44 p-4">
 											<Empty.Header>
 												<Empty.Title class="text-sm">No shifts</Empty.Title>
-												<Empty.Description>Add a shift to start filling the week.</Empty.Description>
+												<Empty.Description>
+													Add a shift to start filling the week.
+												</Empty.Description>
 											</Empty.Header>
 										</Empty.Root>
 									{/if}
 									{#each slotsForDay(day) as shift (shift.id)}
 										{@const slot = shift.slots[0]}
 										{@const shiftAssignments = assignmentsForShift(shift.id)}
-										<div class="rounded-lg border bg-card p-3 shadow-xs" data-testid="schedule-shift">
+										<div
+											class="rounded-lg border bg-card p-3 shadow-xs"
+											data-testid="schedule-shift"
+										>
 											<div class="flex items-start justify-between gap-2">
 												<div>
-													<p class="flex items-center gap-1.5 font-medium"><Clock3Icon class="size-3.5 text-primary" />{timeLabel(shift.starts_at)}–{timeLabel(shift.ends_at)}</p>
-													<p class="mt-1 text-xs text-muted-foreground">{shiftAssignments.length}/{slot?.count ?? 0} assigned</p>
+													<p class="flex items-center gap-1.5 font-medium">
+														<Clock3Icon class="size-3.5 text-primary" />{timeLabel(
+															shift.starts_at
+														)}–{timeLabel(shift.ends_at)}
+													</p>
+													<p class="mt-1 text-xs text-muted-foreground">
+														{shiftAssignments.length}/{slot?.count ?? 0} assigned
+													</p>
 												</div>
 												{#if canManage && selected?.status === 'draft'}
-													<Badge variant={shiftAssignments.length >= (slot?.count ?? 0) ? 'secondary' : 'outline'}>{shiftAssignments.length >= (slot?.count ?? 0) ? 'Filled' : 'Open'}</Badge>
+													<Badge
+														variant={shiftAssignments.length >= (slot?.count ?? 0)
+															? 'secondary'
+															: 'outline'}
+													>
+														{shiftAssignments.length >= (slot?.count ?? 0) ? 'Filled' : 'Open'}
+													</Badge>
 												{/if}
 											</div>
 											{#if visibleAssignments(shift.id).length > 0}
 												<ul class="mt-3 flex flex-col gap-1.5">
 													{#each visibleAssignments(shift.id) as assignment (assignment.id)}
-														<li class="flex items-center justify-between gap-2 rounded-md bg-muted/60 px-2 py-1.5 text-xs">
+														<li
+															class="flex items-center justify-between gap-2 rounded-md bg-muted/60 px-2 py-1.5 text-xs"
+														>
 															<span class="truncate font-medium">{assignedName(assignment)}</span>
 															{#if canManage && selected?.status === 'draft'}
-																	<Button variant="ghost" size="icon-xs" aria-label={`Remove ${assignedName(assignment)}`} disabled={busyShift === assignment.id} onclick={() => removeAssignment(assignment.id)}><Trash2Icon /></Button>
+																<Button
+																	variant="ghost"
+																	size="icon-xs"
+																	aria-label={`Remove ${assignedName(assignment)}`}
+																	disabled={busyShift === assignment.id}
+																	onclick={() => removeAssignment(assignment.id)}
+																>
+																	<Trash2Icon />
+																</Button>
 															{/if}
 														</li>
 													{/each}
@@ -416,19 +585,35 @@
 											{/if}
 											{#if canManage && selected?.status === 'draft' && shiftAssignments.length < (slot?.count ?? 0)}
 												<div class="mt-3 flex gap-1.5">
-													<NativeSelect.Root class="min-w-0 flex-1" bind:value={chosenEmployee[shift.id]} aria-label="Choose an employee">
+													<NativeSelect.Root
+														class="min-w-0 flex-1"
+														bind:value={chosenEmployee[shift.id]}
+														aria-label="Choose an employee"
+													>
 														<option value="">Choose employee</option>
 														{#each employees.filter((person) => !shiftAssignments.some((item) => item.employee_id === person.id)) as employee (employee.id)}
-																<option value={employee.id} disabled={availabilityLabel(employee.id, shift) === 'unavailable'}>{employee.name} · {availabilityLabel(employee.id, shift)}</option>
+															<option
+																value={employee.id}
+																disabled={availabilityLabel(employee.id, shift) === 'unavailable'}
+															>
+																{employee.name} · {availabilityLabel(employee.id, shift)}
+															</option>
 														{/each}
 													</NativeSelect.Root>
-													<Button size="icon" aria-label="Assign employee" disabled={!chosenEmployee[shift.id] || busyShift === shift.id || employees.length === 0} onclick={() => assign(shift)}>
+													<Button
+														size="icon"
+														aria-label="Assign employee"
+														disabled={!chosenEmployee[shift.id] ||
+															busyShift === shift.id ||
+															employees.length === 0}
+														onclick={() => assign(shift)}
+													>
 														{#if busyShift === shift.id}<Spinner />{:else}<PlusIcon />{/if}
 													</Button>
 												</div>
 											{/if}
 										</div>
-								{/each}
+									{/each}
 								</div>
 							</section>
 						{/each}
@@ -436,9 +621,14 @@
 				</div>
 			</div>
 			{#if canManage}
-				<p class="text-sm text-muted-foreground">Publishing is not available yet. Availability labels are informational; schedule validation is reported by the rules service when it is available.</p>
+				<p class="text-sm text-muted-foreground">
+					Publishing is not available yet. Availability labels are informational; schedule
+					validation is reported by the rules service when it is available.
+				</p>
 			{:else if ownAssignmentCount === 0}
-				<p class="text-sm text-muted-foreground">This published week has no shifts assigned to your account.</p>
+				<p class="text-sm text-muted-foreground">
+					This published week has no shifts assigned to your account.
+				</p>
 			{/if}
 		{:else if !canManage}
 			<Empty.Root class="border bg-background">
@@ -453,7 +643,9 @@
 				<Empty.Header>
 					<Empty.Media variant="icon"><CalendarDaysIcon /></Empty.Media>
 					<Empty.Title>Create your first draft</Empty.Title>
-					<Empty.Description>Choose a week above, then add shifts and employees as the plan takes shape.</Empty.Description>
+					<Empty.Description>
+						Choose a week above, then add shifts and employees as the plan takes shape.
+					</Empty.Description>
 				</Empty.Header>
 			</Empty.Root>
 		{/if}

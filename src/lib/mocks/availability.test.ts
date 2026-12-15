@@ -4,7 +4,8 @@ import { createMockBff } from './bff.js';
 import {
 	EmployeeAvailabilityQuery,
 	MyAvailabilityQuery,
-	SetMyAvailabilityMutation
+	SetMyAvailabilityMutation,
+	TeamAvailabilityQuery
 } from '#lib/graphql/operations.js';
 import { fakeJwt, tokenWithRoles } from '#lib/test/jwt.js';
 
@@ -101,5 +102,32 @@ describe('mock bff availability', () => {
 
 		const denied = await bff.execute({ query, variables: { employeeId: 'emp-001' }, token: ana });
 		expect(denied.errors?.[0].extensions).toMatchObject({ classification: 'FORBIDDEN' });
+	});
+
+	it('loads the whole team with availability in one query', async () => {
+		const bff = createMockBff();
+		await bff.execute({
+			query: set,
+			variables: { slots: [{ day: 'FRIDAY', start: '12:00', end: '20:00', kind: 'PREFER' }] },
+			token: ana
+		});
+
+		const team = await bff.execute({
+			query: print(TeamAvailabilityQuery),
+			variables: { first: 100 },
+			token: manager
+		});
+
+		expect(team.errors).toBeUndefined();
+		const nodes = (
+			team.data as { employees: { edges: { node: { id: string; availability: Week } }[] } }
+		).employees.edges.map((edge) => edge.node);
+		expect(nodes.find((node) => node.id === 'emp-001')?.availability).toMatchObject({
+			version: 1,
+			slots: [{ day: 'FRIDAY', start: '12:00', end: '20:00', kind: 'PREFER' }]
+		});
+		expect(
+			nodes.filter((node) => node.id !== 'emp-001').map((node) => node.availability.version)
+		).toEqual(nodes.filter((node) => node.id !== 'emp-001').map(() => 0));
 	});
 });

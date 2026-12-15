@@ -8,10 +8,9 @@
 		AddShiftMutation,
 		AssignEmployeeMutation,
 		CreateScheduleMutation,
-		EmployeeAvailabilityQuery,
-		EmployeesQuery,
 		ScheduleQuery,
 		SchedulesQuery,
+		TeamAvailabilityQuery,
 		UnassignEmployeeMutation
 	} from '#lib/graphql/operations.js';
 	import type {
@@ -177,28 +176,19 @@
 	}
 	async function loadEmployees() {
 		const result = await api()
-			.query(EmployeesQuery, { first: 100, after: null }, { requestPolicy: 'network-only' })
+			.query(TeamAvailabilityQuery, { first: 100, after: null }, { requestPolicy: 'network-only' })
 			.toPromise();
 		if (!result.data) {
 			employeeError =
 				'Employee names and availability could not be loaded. You can still add shifts.';
 			return;
 		}
-		employees = result.data.employees.edges.map((edge) => edge.node);
-		const weeks = await Promise.all(
-			employees.map(async (employee) => {
-				const week = await api()
-					.query(
-						EmployeeAvailabilityQuery,
-						{ employeeId: employee.id },
-						{ requestPolicy: 'network-only' }
-					)
-					.toPromise();
-				return [employee.id, week.data?.employeeAvailability ?? null] as const;
-			})
+		const team = result.data.employees.edges.map((edge) => edge.node);
+		employees = team;
+		availabilityByEmployee = Object.fromEntries(
+			team.map((employee) => [employee.id, employee.availability ?? null])
 		);
-		availabilityByEmployee = Object.fromEntries(weeks);
-		if (weeks.some(([, week]) => week === null))
+		if (team.some((employee) => !employee.availability))
 			employeeError =
 				'Some availability could not be loaded. Check before assigning those employees.';
 	}

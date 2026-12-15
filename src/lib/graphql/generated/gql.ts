@@ -20,6 +20,7 @@ type Documents = {
     "\n\tfragment WeekFields on WeeklyAvailability {\n\t\temployeeId\n\t\tversion\n\t\tupdatedAt\n\t\tslots {\n\t\t\tday\n\t\t\tstart\n\t\t\tend\n\t\t\tkind\n\t\t}\n\t}\n": typeof types.WeekFieldsFragmentDoc,
     "\n\tquery MyAvailability {\n\t\tmyAvailability {\n\t\t\t...WeekFields\n\t\t}\n\t}\n": typeof types.MyAvailabilityDocument,
     "\n\tquery EmployeeAvailability($employeeId: ID!) {\n\t\temployee(id: $employeeId) {\n\t\t\tid\n\t\t\tname\n\t\t}\n\t\temployeeAvailability(employeeId: $employeeId) {\n\t\t\t...WeekFields\n\t\t}\n\t}\n": typeof types.EmployeeAvailabilityDocument,
+    "\n\tquery TeamAvailability($first: Int, $after: String) {\n\t\temployees(first: $first, after: $after) {\n\t\t\tedges {\n\t\t\t\tnode {\n\t\t\t\t\t...EmployeeFields\n\t\t\t\t\tavailability {\n\t\t\t\t\t\t...WeekFields\n\t\t\t\t\t}\n\t\t\t\t}\n\t\t\t}\n\t\t\tpageInfo {\n\t\t\t\thasNextPage\n\t\t\t\tendCursor\n\t\t\t}\n\t\t}\n\t}\n": typeof types.TeamAvailabilityDocument,
     "\n\tmutation SetMyAvailability($slots: [AvailabilitySlotInput!]!, $expectedVersion: Int) {\n\t\tsetMyAvailability(slots: $slots, expectedVersion: $expectedVersion) {\n\t\t\t...WeekFields\n\t\t}\n\t}\n": typeof types.SetMyAvailabilityDocument,
     "\n\tfragment ValidationFields on ScheduleValidation {\n\t\tstatus\n\t\tcanPublish\n\t\tvalidatedAt\n\t\tviolations {\n\t\t\truleId\n\t\t\truleType\n\t\t\thard\n\t\t\temployeeId\n\t\t\tshiftId\n\t\t\tmessage\n\t\t}\n\t}\n": typeof types.ValidationFieldsFragmentDoc,
     "\n\tfragment ScheduleFields on Schedule {\n\t\tid\n\t\tperiodStart\n\t\tperiodEnd\n\t\tstatus\n\t\tversion\n\t\tvalidation {\n\t\t\t...ValidationFields\n\t\t}\n\t}\n": typeof types.ScheduleFieldsFragmentDoc,
@@ -39,6 +40,7 @@ const documents: Documents = {
     "\n\tfragment WeekFields on WeeklyAvailability {\n\t\temployeeId\n\t\tversion\n\t\tupdatedAt\n\t\tslots {\n\t\t\tday\n\t\t\tstart\n\t\t\tend\n\t\t\tkind\n\t\t}\n\t}\n": types.WeekFieldsFragmentDoc,
     "\n\tquery MyAvailability {\n\t\tmyAvailability {\n\t\t\t...WeekFields\n\t\t}\n\t}\n": types.MyAvailabilityDocument,
     "\n\tquery EmployeeAvailability($employeeId: ID!) {\n\t\temployee(id: $employeeId) {\n\t\t\tid\n\t\t\tname\n\t\t}\n\t\temployeeAvailability(employeeId: $employeeId) {\n\t\t\t...WeekFields\n\t\t}\n\t}\n": types.EmployeeAvailabilityDocument,
+    "\n\tquery TeamAvailability($first: Int, $after: String) {\n\t\temployees(first: $first, after: $after) {\n\t\t\tedges {\n\t\t\t\tnode {\n\t\t\t\t\t...EmployeeFields\n\t\t\t\t\tavailability {\n\t\t\t\t\t\t...WeekFields\n\t\t\t\t\t}\n\t\t\t\t}\n\t\t\t}\n\t\t\tpageInfo {\n\t\t\t\thasNextPage\n\t\t\t\tendCursor\n\t\t\t}\n\t\t}\n\t}\n": types.TeamAvailabilityDocument,
     "\n\tmutation SetMyAvailability($slots: [AvailabilitySlotInput!]!, $expectedVersion: Int) {\n\t\tsetMyAvailability(slots: $slots, expectedVersion: $expectedVersion) {\n\t\t\t...WeekFields\n\t\t}\n\t}\n": types.SetMyAvailabilityDocument,
     "\n\tfragment ValidationFields on ScheduleValidation {\n\t\tstatus\n\t\tcanPublish\n\t\tvalidatedAt\n\t\tviolations {\n\t\t\truleId\n\t\t\truleType\n\t\t\thard\n\t\t\temployeeId\n\t\t\tshiftId\n\t\t\tmessage\n\t\t}\n\t}\n": types.ValidationFieldsFragmentDoc,
     "\n\tfragment ScheduleFields on Schedule {\n\t\tid\n\t\tperiodStart\n\t\tperiodEnd\n\t\tstatus\n\t\tversion\n\t\tvalidation {\n\t\t\t...ValidationFields\n\t\t}\n\t}\n": types.ScheduleFieldsFragmentDoc,
@@ -90,6 +92,10 @@ export function graphql(source: "\n\tquery MyAvailability {\n\t\tmyAvailability 
  * The graphql function is used to parse GraphQL queries into a document that can be used by GraphQL clients.
  */
 export function graphql(source: "\n\tquery EmployeeAvailability($employeeId: ID!) {\n\t\temployee(id: $employeeId) {\n\t\t\tid\n\t\t\tname\n\t\t}\n\t\temployeeAvailability(employeeId: $employeeId) {\n\t\t\t...WeekFields\n\t\t}\n\t}\n"): (typeof documents)["\n\tquery EmployeeAvailability($employeeId: ID!) {\n\t\temployee(id: $employeeId) {\n\t\t\tid\n\t\t\tname\n\t\t}\n\t\temployeeAvailability(employeeId: $employeeId) {\n\t\t\t...WeekFields\n\t\t}\n\t}\n"];
+/**
+ * The graphql function is used to parse GraphQL queries into a document that can be used by GraphQL clients.
+ */
+export function graphql(source: "\n\tquery TeamAvailability($first: Int, $after: String) {\n\t\temployees(first: $first, after: $after) {\n\t\t\tedges {\n\t\t\t\tnode {\n\t\t\t\t\t...EmployeeFields\n\t\t\t\t\tavailability {\n\t\t\t\t\t\t...WeekFields\n\t\t\t\t\t}\n\t\t\t\t}\n\t\t\t}\n\t\t\tpageInfo {\n\t\t\t\thasNextPage\n\t\t\t\tendCursor\n\t\t\t}\n\t\t}\n\t}\n"): (typeof documents)["\n\tquery TeamAvailability($first: Int, $after: String) {\n\t\temployees(first: $first, after: $after) {\n\t\t\tedges {\n\t\t\t\tnode {\n\t\t\t\t\t...EmployeeFields\n\t\t\t\t\tavailability {\n\t\t\t\t\t\t...WeekFields\n\t\t\t\t\t}\n\t\t\t\t}\n\t\t\t}\n\t\t\tpageInfo {\n\t\t\t\thasNextPage\n\t\t\t\tendCursor\n\t\t\t}\n\t\t}\n\t}\n"];
 /**
  * The graphql function is used to parse GraphQL queries into a document that can be used by GraphQL clients.
  */

@@ -19,4 +19,5 @@ if (/^https?:\/\//.test(source)) {
 }
 writeFileSync(TARGET, schema);
 console.log(`schema: ${source} -> ${TARGET}`);
+execSync(`npx prettier --write ${TARGET}`, { stdio: 'inherit' });
 execSync('npx graphql-codegen', { stdio: 'inherit' });

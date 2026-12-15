@@ -37,13 +37,15 @@ None. UI state only; `SavedView` is owned by `bff`.
 
 It consumes `bff`'s GraphQL contract (`src/lib/graphql/schema.graphql`, synced from `bff/contracts/schema.graphql` with `npm run schema:sync`):
 
-| Operation                                           | Used by                                                                 | Roles (enforced by bff)                     |
-| --------------------------------------------------- | ----------------------------------------------------------------------- | ------------------------------------------- |
-| `employees(first, after)`                           | `/employees` (25 per page, "Load more")                                 | admin, manager                              |
-| `createEmployee(input)`                             | `/employees/new` (sends a UUID `idempotencyKey` per form)               | admin                                       |
-| `myAvailability`                                    | `/availability`                                                         | admin, manager, employee with `employee_id` |
-| `setMyAvailability(slots, expectedVersion)`         | `/availability` Save: the whole week, with the version it was loaded at | admin, manager, employee with `employee_id` |
-| `employee(id)` + `employeeAvailability(employeeId)` | `/employees/[id]/availability` (read-only)                              | admin, manager                              |
+| Operation                                                                                       | Used by                                                                                                      | Roles (enforced by bff)                              |
+| ----------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------ | ---------------------------------------------------- |
+| `employees(first, after)`                                                                       | `/employees` (25 per page, "Load more")                                                                      | admin, manager                                       |
+| `createEmployee(input)`                                                                         | `/employees/new` (sends a UUID `idempotencyKey` per form)                                                    | admin                                                |
+| `myAvailability`                                                                                | `/availability`                                                                                              | admin, manager, employee with `employee_id`          |
+| `setMyAvailability(slots, expectedVersion)`                                                     | `/availability` Save: the whole week, with the version it was loaded at                                      | admin, manager, employee with `employee_id`          |
+| `employee(id)` + `employeeAvailability(employeeId)`                                             | `/employees/[id]/availability` (read-only)                                                                   | admin, manager                                       |
+| `employees(first: 100)` with `availability`                                                     | `/schedule`: the team and everyone's week in one request (bff reads all weeks with one call to availability) | admin, manager                                       |
+| `schedules`, `schedule(id)`, `createSchedule`, `addShift`, `assignEmployee`, `unassignEmployee` | `/schedule`                                                                                                  | read: admin, manager, employee; edit: admin, manager |
 
 ## Events
 

@@ -189,6 +189,11 @@ export function createMockBff(
 	const sorted = () => [...state.employees].sort((a, b) => collator.compare(a.name, b.name));
 	const weekOf = (employeeId: string): WeekFieldsFragment =>
 		state.availability?.[employeeId] ?? { employeeId, version: 0, updatedAt: null, slots: [] };
+	/** An employee as GraphQL sees it: graphql-js calls `availability` only when the query selects it. */
+	const withAvailability = (employee: StoredEmployee) => ({
+		...employee,
+		availability: () => weekOf(employee.id)
+	});
 
 	const MANAGERS: Role[] = ['admin', 'manager'];
 	const EVERYONE: Role[] = ['admin', 'manager', 'employee'];
@@ -258,7 +263,10 @@ export function createMockBff(
 			const all = sorted();
 			const start = args.after ? decodeCursor(args.after) + 1 : 0;
 			const page = all.slice(start, start + first);
-			const edges = page.map((node, i) => ({ cursor: encodeCursor(start + i), node }));
+			const edges = page.map((node, i) => ({
+				cursor: encodeCursor(start + i),
+				node: withAvailability(node)
+			}));
 			return {
 				edges,
 				pageInfo: {
@@ -304,7 +312,8 @@ export function createMockBff(
 		},
 		employee(args: { id: string }, ctx: Context) {
 			requireRole(ctx.roles, ['admin', 'manager']);
-			return state.employees.find((e) => e.id === args.id) ?? null;
+			const employee = state.employees.find((e) => e.id === args.id);
+			return employee ? withAvailability(employee) : null;
 		},
 		createEmployee(args: { input: CreateEmployeeInput }, ctx: Context) {
 			requireRole(ctx.roles, ['admin']);
@@ -312,7 +321,7 @@ export function createMockBff(
 			const key = input.idempotencyKey;
 			if (key && state.idempotency[key]) {
 				const existing = state.employees.find((e) => e.id === state.idempotency[key]);
-				if (existing) return existing;
+				if (existing) return withAvailability(existing);
 			}
 			const name = input.name.trim();
 			const email = input.email.trim();
@@ -347,7 +356,7 @@ export function createMockBff(
 			state.employees.push(employee);
 			if (key) state.idempotency[key] = employee.id;
 			save();
-			return employee;
+			return withAvailability(employee);
 		}
 	};
 

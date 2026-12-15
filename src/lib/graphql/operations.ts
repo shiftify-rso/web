@@ -72,6 +72,25 @@ export const EmployeeAvailabilityQuery = graphql(`
 	}
 `);
 
+export const TeamAvailabilityQuery = graphql(`
+	query TeamAvailability($first: Int, $after: String) {
+		employees(first: $first, after: $after) {
+			edges {
+				node {
+					...EmployeeFields
+					availability {
+						...WeekFields
+					}
+				}
+			}
+			pageInfo {
+				hasNextPage
+				endCursor
+			}
+		}
+	}
+`);
+
 export const SetMyAvailabilityMutation = graphql(`
 	mutation SetMyAvailability($slots: [AvailabilitySlotInput!]!, $expectedVersion: Int) {
 		setMyAvailability(slots: $slots, expectedVersion: $expectedVersion) {
